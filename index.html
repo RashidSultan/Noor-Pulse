@@ -4,17 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NoorPulse — Islamic Worship & Activity Tracker</title>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+
   <!-- Google Fonts: Inter & Amiri -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Firebase Compat SDK (App + Realtime Database) -->
+
+  <!-- Firebase v10 Compat SDK (App + Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -25,24 +30,19 @@
         extend: {
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
-            arabic: ['Amiri', 'serif'],
-          },
-          colors: {
-            emerald: {
-              950: '#042f2e',
-            }
+            arabic: ['Amiri', 'serif']
           }
         }
       }
     };
   </script>
+
   <style>
-    /* Custom scrollbar and subtle transitions */
     body {
       font-family: 'Inter', sans-serif;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .glass-card {
+    .glass-header {
       backdrop-filter: blur(12px);
     }
     input[type="time"]::-webkit-calendar-picker-indicator {
@@ -50,13 +50,13 @@
       cursor: pointer;
     }
     .dark input[type="time"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8);
+      filter: invert(0.85);
     }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
 
-  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <!-- Toast Notification Stack -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Firebase Cloud Sync Modal -->
@@ -72,7 +72,7 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">Path: <code class="text-emerald-600 dark:text-emerald-400">noorpulse_rooms/&lt;roomId&gt;</code></p>
           </div>
         </div>
-        <button id="closeSyncModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+        <button id="closeSyncModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -83,7 +83,7 @@
           <span id="syncModalStatusText" class="font-bold text-slate-700 dark:text-slate-200">Local Only</span>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          Your database rule requires a Room Code of <strong>at least 12 characters</strong> (letters, numbers, hyphens, or underscores). Enter the same code on your phone and computer to sync live.
+          Your Firebase security rule requires a Room Code of <strong>at least 12 characters</strong> (letters, numbers, hyphens, or underscores). Enter the same Room Code on your phone and computer to sync live.
         </p>
       </div>
 
@@ -95,7 +95,7 @@
           <input
             id="roomIdInput"
             type="text"
-            placeholder="e.g. noorpulse_rashid_01"
+            placeholder="e.g. noor_rashid_2026"
             class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
           />
           <button id="copyRoomIdBtn" type="button" title="Copy Room Code" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
@@ -105,7 +105,7 @@
         <div class="flex items-center justify-between pt-1">
           <button id="generateRoomIdBtn" type="button" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-            <span>Generate 16-Char Room Code</span>
+            <span>Generate 17-Char Room Code</span>
           </button>
           <span id="roomIdCharCount" class="text-[11px] font-mono text-slate-400">0 / 12 min</span>
         </div>
@@ -113,7 +113,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
         <button id="connectRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
-          Connect & Sync Live
+          Connect &amp; Sync Live
         </button>
         <button id="disconnectRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-500 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700 transition">
           Disconnect (Local Only)
@@ -122,17 +122,17 @@
 
       <div id="syncManualActions" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
         <button id="pushLocalToCloudBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
-          Push Local → Cloud
+          Push Local &rarr; Cloud
         </button>
         <button id="pullCloudToLocalBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
-          Pull Cloud → Local
+          Pull Cloud &rarr; Local
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Confirmation Modal (Replaces confirm) -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
       <div class="flex items-center gap-3 text-amber-500 mb-3">
         <i data-lucide="alert-triangle" class="w-6 h-6"></i>
@@ -140,22 +140,22 @@
       </div>
       <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed"></p>
       <div class="flex justify-end gap-3">
-        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">
           Cancel
         </button>
-        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
           Confirm
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Top Navigation & Sticky Header -->
-  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 glass-card border-b border-slate-200 dark:border-slate-800">
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 glass-header border-b border-slate-200 dark:border-slate-800">
     <div class="max-w-6xl mx-auto px-4 py-3.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        
-        <!-- Brand & Theme Toggle -->
+
+        <!-- Brand & Mobile Actions -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-600/25">
@@ -170,35 +170,35 @@
                   Shafi'i
                 </span>
               </div>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Salat & Siyam Spiritual Tracker</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Salat &amp; Siyam Spiritual Tracker</p>
             </div>
           </div>
 
           <div class="flex items-center gap-2 lg:hidden">
-            <button id="syncStatusBtnMobile" title="Firebase Cloud Sync" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+            <button id="syncStatusBtnMobile" type="button" title="Firebase Cloud Sync" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
               <span id="syncDotMobile" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="syncLabelMobile">Local</span>
             </button>
-            <button id="resetDataBtnMobile" title="Reset Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
+            <button id="resetDataBtnMobile" type="button" title="Reset Day / Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
-            <button id="themeToggleMobile" title="Toggle Theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition">
+            <button id="themeToggleMobile" type="button" title="Toggle Theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition">
               <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
               <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
             </button>
           </div>
         </div>
 
-        <!-- Date Navigation + Gregorian & Hijri Display -->
+        <!-- Date Navigation (Day of Week + Gregorian + Hijri) -->
         <div class="flex flex-wrap items-center justify-between sm:justify-center gap-2 bg-slate-100/80 dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/70">
-          <button id="prevDayBtn" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Previous Day">
+          <button id="prevDayBtn" type="button" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Previous Day">
             <i data-lucide="chevron-left" class="w-4 h-4"></i>
           </button>
 
-          <div class="px-2 text-center min-w-[210px]">
+          <div class="px-2 text-center min-w-[215px]">
             <div class="flex items-center justify-center gap-1.5">
               <span id="dayOfWeekDisplay" class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Monday</span>
-              <span class="text-slate-400">•</span>
+              <span class="text-slate-400">&bull;</span>
               <span id="gregorianDateDisplay" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Dec 14, 2026</span>
             </div>
             <div id="hijriDateDisplay" class="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">
@@ -206,16 +206,16 @@
             </div>
           </div>
 
-          <button id="nextDayBtn" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Next Day">
+          <button id="nextDayBtn" type="button" class="p-2 rounded-xl hover:bg-white dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Next Day">
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
 
-          <button id="todayBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
+          <button id="todayBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
             Today
           </button>
         </div>
 
-        <!-- Location & Travel Mode Indicator + Desktop Controls -->
+        <!-- Location ZIP Code + Travel Mode + Desktop Controls -->
         <div class="flex items-center justify-between lg:justify-end gap-2.5">
           <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-2xl border border-slate-200 dark:border-slate-700">
             <i data-lucide="map-pin" class="w-4 h-4 text-emerald-500 shrink-0"></i>
@@ -231,40 +231,39 @@
                   class="w-16 bg-transparent text-sm font-bold text-slate-900 dark:text-white focus:outline-none border-b border-dashed border-slate-400 focus:border-emerald-500"
                 />
               </div>
-              <span id="locationCityDisplay" class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[130px]">Madison, WI (Home)</span>
+              <span id="locationCityDisplay" class="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">Madison, WI (Home)</span>
             </div>
           </div>
 
           <!-- Travel Mode Badge -->
-          <div id="travelBadge" class="hidden items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-semibold animate-pulse">
+          <div id="travelBadge" class="hidden items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-semibold">
             <i data-lucide="plane" class="w-4 h-4"></i>
             <span>Travel Mode</span>
           </div>
 
           <div class="hidden lg:flex items-center gap-2">
-            <button id="syncStatusBtnDesktop" title="Configure Firebase Cloud Sync" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-emerald-500/50 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+            <button id="syncStatusBtnDesktop" type="button" title="Configure Firebase Cloud Sync" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-emerald-500/50 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
               <span id="syncDotDesktop" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="syncLabelDesktop">Local Only</span>
             </button>
-            <button id="resetDataBtnDesktop" title="Reset Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
+            <button id="resetDataBtnDesktop" type="button" title="Clear All Local Logs" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
-            <button id="themeToggleDesktop" title="Toggle Light/Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition">
+            <button id="themeToggleDesktop" type="button" title="Toggle Light/Dark Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition">
               <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
               <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
             </button>
           </div>
         </div>
-
       </div>
 
       <!-- Main Section Tabs -->
       <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-        <button id="tabSalatBtn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
+        <button id="tabSalatBtn" type="button" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-emerald-600 text-white shadow-md shadow-emerald-600/20">
           <i data-lucide="compass" class="w-4 h-4"></i>
           <span>Salat Tracker</span>
         </button>
-        <button id="tabSiyamBtn" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+        <button id="tabSiyamBtn" type="button" class="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
           <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
           <span>Siyam (Fasting)</span>
         </button>
@@ -272,15 +271,15 @@
     </div>
   </header>
 
-  <!-- Main Content Area -->
+  <!-- Main Content -->
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- ========================================================= -->
-    <!-- SECTION 1: SALAT TRACKER                                  -->
-    <!-- ========================================================= -->
+    <!-- =================================================================== -->
+    <!-- SECTION 1: SALAT TRACKER                                            -->
+    <!-- =================================================================== -->
     <section id="salatSection" class="space-y-6">
 
-      <!-- Today's Shafi'i Prayer Schedule Banner -->
+      <!-- Today's Shafi'i Schedule Banner -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
@@ -289,22 +288,22 @@
               Daily Shafi'i Prayer Schedule
             </h2>
             <span id="scheduleStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-              Loaded
+              Ready
             </span>
           </div>
           <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
             <span>Fard Score: <strong id="dailyFardTotalBadge" class="text-emerald-600 dark:text-emerald-400 text-sm">0 / 50</strong></span>
-            <span>•</span>
+            <span>&bull;</span>
             <span>Nafil Score: <strong id="dailyNafilTotalBadge" class="text-amber-600 dark:text-amber-400 text-sm">0 pts</strong></span>
           </div>
         </div>
 
         <div id="scheduleGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-          <!-- Populated dynamically -->
+          <!-- Rendered dynamically -->
         </div>
       </div>
 
-      <!-- Travel Mode Combine Controls (Visible ONLY when ZIP !== 53719) -->
+      <!-- Travel Mode Combine Banner (Visible ONLY when ZIP !== 53719) -->
       <div id="travelCombineCard" class="hidden bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/30 rounded-2xl p-4 sm:p-5">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="flex items-start gap-3">
@@ -314,7 +313,7 @@
             <div>
               <h3 class="text-sm font-bold text-amber-700 dark:text-amber-300">Travel Concession (Jam' Bayn as-Salatayn)</h3>
               <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                Since you are away from home (53719), you may combine Dhuhr + Asr or Maghrib + Isha. Combined prayers receive a flat <strong>5/10 pts</strong> each (or <strong>10/10 pts</strong> if prayed in Masjid or Jama'ah).
+                Away from home (53719): combine Dhuhr + Asr or Maghrib + Isha for a flat <strong>5/10 pts</strong> each (or <strong>10/10 pts</strong> with Masjid or Jama'ah).
               </p>
             </div>
           </div>
@@ -333,7 +332,7 @@
         </div>
       </div>
 
-      <!-- Friday Jumu'ah Special Card (Visible on Fridays or when Friday Simulation is toggled) -->
+      <!-- Friday Jumu'ah Card (Visible on Fridays or Preview Friday Mode) -->
       <div id="jumuahCard" class="hidden bg-gradient-to-r from-emerald-600/15 via-teal-600/10 to-transparent border border-emerald-500/30 rounded-2xl p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-start gap-3">
@@ -346,7 +345,7 @@
                 <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300">Friday</span>
               </div>
               <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                Checking <strong>Jumu'ah Prayer</strong> automatically awards <strong>10/10 points</strong> and fulfills Dhuhr. If unchecked, Dhuhr remains active below so you can log it individually.
+                Checking <strong>Prayed Jumu'ah</strong> automatically awards <strong>10/10 points</strong> and waives Dhuhr. Leave unchecked if you are praying Dhuhr individually instead.
               </p>
             </div>
           </div>
@@ -361,7 +360,7 @@
         </div>
       </div>
 
-      <!-- Five Daily Fard Prayers Grid -->
+      <!-- Five Daily Fard Prayers -->
       <div class="space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -375,20 +374,20 @@
         </div>
 
         <div id="fardPrayersContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <!-- Fard Prayer Cards rendered via JS -->
+          <!-- Rendered via JS -->
         </div>
       </div>
 
-      <!-- Nafil Prayers Section (Tracked Separately at Flat 5 pts each) -->
+      <!-- Nafil & Voluntary Prayers (Separate 5 pts per unit) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
-              <span>Nafil & Voluntary Prayers</span>
+              <span>Nafil &amp; Voluntary Prayers</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Each Nafil prayer or voluntary set earns a flat <strong>5 points</strong> and is graphed separately from Fard prayers.
+              Each Nafil prayer or set earns a flat <strong>5 points</strong> and is graphed separately from Fard prayers.
             </p>
           </div>
           <div class="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold self-start sm:self-auto">
@@ -396,12 +395,10 @@
           </div>
         </div>
 
-        <!-- Nafil Checkboxes -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="nafilCheckboxesGrid">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="nafilCheckboxesGrid">
           <!-- Rendered via JS -->
         </div>
 
-        <!-- Additional Nafil Count Input -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
           <div class="flex items-center gap-2.5">
             <i data-lucide="plus-circle" class="w-4 h-4 text-amber-500"></i>
@@ -424,12 +421,10 @@
         </div>
       </div>
 
-      <!-- Progress Charts & AI Spiritual Analysis -->
+      <!-- Charts & AI Spiritual Coach -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Separate Charts for Fard & Nafil -->
         <div class="lg:col-span-7 space-y-6">
-          <!-- Fard Salat Progress Graph -->
+          <!-- Fard Salat Progress Chart -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center justify-between mb-4">
               <div>
@@ -443,11 +438,11 @@
             </div>
           </div>
 
-          <!-- Nafil Salat Progress Graph (Separate as requested) -->
+          <!-- Separate Nafil Progress Chart -->
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">7-Day Nafil & Voluntary Points</h3>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">7-Day Nafil &amp; Voluntary Points</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Tracked separately from obligatory prayers (5 pts per unit)</p>
               </div>
               <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">Nafil Only</span>
@@ -458,8 +453,8 @@
           </div>
         </div>
 
-        <!-- AI Spiritual Coach & Motivation Panel -->
-        <div class="lg:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 dark:from-slate-900 dark:to-slate-950 text-white rounded-2xl p-5 sm:p-6 border border-emerald-500/30 shadow-xl flex flex-col justify-between space-y-5">
+        <!-- AI Spiritual Coach -->
+        <div class="lg:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 text-white rounded-2xl p-5 sm:p-6 border border-emerald-500/30 shadow-xl flex flex-col justify-between space-y-5">
           <div class="space-y-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2.5">
@@ -468,16 +463,15 @@
                 </div>
                 <div>
                   <h3 class="text-base font-bold text-white">AI Spiritual Coach</h3>
-                  <p class="text-xs text-slate-400">Personalized Ibadah Analysis & Best Practices</p>
+                  <p class="text-xs text-slate-400">Personalized Ibadah Analysis &amp; Best Practices</p>
                 </div>
               </div>
-              <button id="refreshAiCoachBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5 transition shadow-lg shadow-emerald-600/20">
+              <button id="refreshAiCoachBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5 transition shadow-lg shadow-emerald-600/20">
                 <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
                 <span>Analyze</span>
               </button>
             </div>
 
-            <!-- Quick Stats Summary Pills -->
             <div class="grid grid-cols-3 gap-2 pt-1">
               <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/70 text-center">
                 <span class="text-[10px] uppercase tracking-wider text-slate-400 block">7-Day Avg</span>
@@ -493,9 +487,8 @@
               </div>
             </div>
 
-            <!-- AI Output Box -->
             <div id="aiCoachOutput" class="bg-slate-800/60 border border-slate-700/80 rounded-2xl p-4 text-sm text-slate-200 leading-relaxed space-y-3 min-h-[240px]">
-              <!-- Populated by JS / Gemini API -->
+              <!-- Rendered via JS -->
             </div>
           </div>
 
@@ -504,16 +497,15 @@
             <span class="font-arabic text-sm text-emerald-400">الصلاة</span>
           </div>
         </div>
-
       </div>
     </section>
 
-    <!-- ========================================================= -->
-    <!-- SECTION 2: SIYAM (FASTING) TRACKER                        -->
-    <!-- ========================================================= -->
+    <!-- =================================================================== -->
+    <!-- SECTION 2: SIYAM (FASTING) TRACKER                                  -->
+    <!-- =================================================================== -->
     <section id="siyamSection" class="hidden space-y-6">
 
-      <!-- Siyam Top Summary KPIs -->
+      <!-- Siyam KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-emerald-500 mb-1">
@@ -539,34 +531,31 @@
             <i data-lucide="alert-circle" class="w-4 h-4"></i>
           </div>
           <div id="ramadanMissedCount" class="text-2xl font-bold text-rose-600 dark:text-rose-400">0 days</div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 pts awarded (even if Fidyah/Qadha paid)</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 pts awarded (even if Fidyah/Udhya paid)</p>
         </div>
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-teal-500 mb-1">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fidyah / Compensation Owed</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fidyah / Udhya Owed</span>
             <i data-lucide="hand-heart" class="w-4 h-4"></i>
           </div>
           <div id="fidyahOwedTotal" class="text-2xl font-bold text-teal-600 dark:text-teal-400">$0.00</div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="unpaidMissedCount">0</span> uncompensated missed fast(s)</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="unpaidMissedCount">0</span> unpaid missed fast(s)</p>
         </div>
       </div>
 
-      <!-- Daily Siyam Logging Cards (Selected Date) -->
+      <!-- Daily Siyam Logging Cards -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
-        <!-- Card A: Ramadan Fard Fast Logger -->
+        <!-- Ramadan Fard Fast Card -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                Obligatory (Fard)
-              </span>
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Ramadan Fard Fast — <span class="selectedDateShort text-emerald-600 dark:text-emerald-400"></span></h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Completing a Ramadan fast awards <strong>+100 points</strong>. Missing a Ramadan fast records <strong>0 points</strong> (regardless of Fidyah/Qadha settlement) and adds to your Fidyah tracker.
-              </p>
-            </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              Obligatory (Fard)
+            </span>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Ramadan Fard Fast &mdash; <span class="selectedDateShort text-emerald-600 dark:text-emerald-400"></span></h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Completing a Ramadan fast awards <strong>+100 points</strong>. Missing a Ramadan fast records <strong>0 points</strong> (regardless of Fidyah/Udhya payment) and calculates compensation owed.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2">
@@ -584,28 +573,27 @@
             </button>
           </div>
 
-          <!-- Missed Fast Compensation / Fidyah Status for Selected Date -->
           <div id="missedFastActionBox" class="hidden p-4 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-rose-600 dark:text-rose-400">Missed Fast Record (Score remains 0 pts)</span>
+              <span class="text-xs font-bold text-rose-600 dark:text-rose-400">Missed Fast Record (Score stays 0 pts)</span>
               <span class="text-xs font-semibold px-2 py-0.5 rounded bg-rose-500/20 text-rose-600 dark:text-rose-300">0 / 100 pts</span>
             </div>
             <label class="flex items-center gap-2.5 cursor-pointer select-none">
               <input id="missedFastPaidCheckbox" type="checkbox" class="w-4 h-4 rounded accent-emerald-600" />
               <span class="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Mark Fidyah / Compensation as Paid & Settled for this day
+                Mark Fidyah / Udhya Compensation as Paid for this day
               </span>
             </label>
           </div>
         </div>
 
-        <!-- Card B: Nafil (Voluntary) Siyam Logger -->
+        <!-- Nafil (Voluntary) Siyam Card -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
               Voluntary (Nafil)
             </span>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Nafil Siyam — <span class="selectedDateShort text-amber-600 dark:text-amber-400"></span></h3>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2">Nafil Siyam &mdash; <span class="selectedDateShort text-amber-600 dark:text-amber-400"></span></h3>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Voluntary fasts award <strong>+50 Nafil points</strong> and are tracked completely separately from Ramadan Fard fasts.
             </p>
@@ -640,17 +628,13 @@
         </div>
       </div>
 
-      <!-- Fidyah Calculator & Siyam Comparison Chart -->
+      <!-- Fidyah Calculator & Siyam Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <!-- Fidyah & Missed Ramadan Ledger -->
         <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <i data-lucide="calculator" class="w-5 h-5 text-teal-500"></i>
-              <span>Fidyah / Compensation Ledger</span>
-            </h3>
-          </div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-teal-500"></i>
+            <span>Fidyah / Udhya Compensation Ledger</span>
+          </h3>
 
           <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
             <div>
@@ -666,7 +650,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
               <span>Missed Ramadan Dates History</span>
-              <span>Status & Toggle</span>
+              <span>Status &amp; Toggle</span>
             </div>
             <div id="missedFastsLedgerList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
               <!-- Populated dynamically -->
@@ -674,7 +658,6 @@
           </div>
         </div>
 
-        <!-- Siyam Fard vs Nafil Separate Points Chart -->
         <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
@@ -694,9 +677,7 @@
             <canvas id="siyamChart"></canvas>
           </div>
         </div>
-
       </div>
-
     </section>
 
   </main>
@@ -704,19 +685,17 @@
   <script>
     /**
      * NoorPulse - Islamic Worship & Activity Tracker
-     * Complete client-side state, Shafi'i prayer times API + offline fallback,
-     * dynamic time-decay scoring, Travel Mode, Friday Jumu'ah logic, Siyam tracker,
-     * Chart.js visualizations, and AI Spiritual Coach.
+     * Complete self-contained application with Firebase Realtime Database sync
+     * under `noorpulse_rooms/<roomId>`.
      */
 
     // =========================================================================
-    // 1. CONSTANTS & CONFIGURATION
+    // 1. CONSTANTS & FIREBASE CONFIGURATION
     // =========================================================================
-    const STORAGE_KEY = 'noorpulse_tracker_v1';
-    const ROOM_STORAGE_KEY = 'noorpulse_room_id_v1';
+    const STORAGE_KEY = 'noorpulse_tracker_v2';
+    const ROOM_STORAGE_KEY = 'noorpulse_room_id_v2';
     const HOME_ZIP = '53719';
 
-    // Embedded Firebase Configuration for rst-prod-sync
     const firebaseConfig = {
       apiKey: "AIzaSyCFojVj4wdd8FXqHwLi9qiRed7LZRT72hQ",
       authDomain: "rst-prod-sync.firebaseapp.com",
@@ -728,12 +707,6 @@
       measurementId: "G-ZNJDT7M2TW"
     };
 
-    let firebaseDb = null;
-    let activeRoomRef = null;
-    let activeRoomId = '';
-    let isApplyingRemoteSnapshot = false;
-    let syncSaveTimer = null;
-
     const FARD_PRAYERS = [
       { id: 'fajr', name: 'Fajr', arabic: 'الفجر', nextKey: 'sunrise' },
       { id: 'dhuhr', name: 'Dhuhr', arabic: 'الظهر', nextKey: 'asr' },
@@ -743,35 +716,41 @@
     ];
 
     const NAFIL_TYPES = [
-      { id: 'tahajjud', label: 'Tahajjud', desc: 'Night vigil prayer' },
-      { id: 'duha', label: 'Ishraq / Duha', desc: 'Forenoon prayer' },
-      { id: 'rawatib', label: 'Sunnah Rawatib', desc: '12 daily Sunnah rakaat' },
-      { id: 'witr', label: 'Witr Prayer', desc: 'Night closing prayer' }
+      { id: 'tahajjud', label: 'Tahajjud', desc: 'Night vigil' },
+      { id: 'ishraq', label: 'Ishraq', desc: 'Post-sunrise' },
+      { id: 'duha', label: 'Duha', desc: 'Forenoon' },
+      { id: 'rawatib', label: 'Rawatib', desc: '12 Sunnah' },
+      { id: 'witr', label: 'Witr', desc: 'Night closing' }
     ];
 
-    // Fallback Shafi'i schedule (Madison, WI winter/standard baseline)
     const FALLBACK_TIMINGS = {
       fajr: '05:54',
       sunrise: '07:24',
       dhuhr: '12:03',
       asr: '14:18',
       maghrib: '16:41',
-      isha: '18:11'
+      isha: '18:11',
+      source: 'Shafi\'i Schedule'
     };
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE & FIREBASE VARIABLES
     // =========================================================================
+    let firebaseDb = null;
+    let activeRoomRef = null;
+    let activeRoomId = '';
+    let isApplyingRemoteSnapshot = false;
+    let syncSaveTimer = null;
+
     let appState = {
-      selectedDate: getLocalDateString(new Date()), // YYYY-MM-DD
+      selectedDate: getLocalDateString(new Date()),
       zipCode: HOME_ZIP,
-      cityLabel: 'Madison, WI (Home)',
       theme: 'dark',
       fidyahRate: 15,
       forceFriday: false,
       updatedAt: 0,
-      schedulesCache: {}, // { 'YYYY-MM-DD_ZIP': { fajr, sunrise, dhuhr, asr, maghrib, isha, city } }
-      logs: {} // Keyed by YYYY-MM-DD
+      schedulesCache: {},
+      logs: {}
     };
 
     let fardChartInstance = null;
@@ -779,7 +758,7 @@
     let siyamChartInstance = null;
 
     // =========================================================================
-    // 3. UTILITY FUNCTIONS (Dates, Time Math, Notifications)
+    // 3. DATE, TIME & NOTIFICATION HELPERS
     // =========================================================================
     function getLocalDateString(dateObj) {
       const y = dateObj.getFullYear();
@@ -789,8 +768,9 @@
     }
 
     function parseDateString(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      return new Date(y, m - 1, d);
+      const parts = (dateStr || '').split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+      return new Date(parts[0], parts[1] - 1, parts[2]);
     }
 
     function formatDisplayDate(dateStr) {
@@ -801,29 +781,39 @@
 
       let hijri = '';
       try {
-        hijri = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+        hijri = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
           day: 'numeric',
           month: 'long',
           year: 'numeric'
         }).format(d);
-      } catch (e) {
-        hijri = 'Islamic Calendar';
+      } catch (e1) {
+        try {
+          hijri = new Intl.DateTimeFormat('en-u-ca-islamic', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric'
+          }).format(d);
+        } catch (e2) {
+          hijri = 'Islamic Hijri Date';
+        }
       }
 
       return { dayOfWeek, gregorian, shortDate, hijri, isFriday: d.getDay() === 5 };
     }
 
     function timeToMinutes(hhmm) {
-      if (!hhmm || !hhmm.includes(':')) return 0;
-      const clean = hhmm.split(' ')[0]; // Strip (CST) etc. if present
+      if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return 0;
+      const clean = hhmm.split(' ')[0];
       const [h, m] = clean.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return 0;
       return h * 60 + m;
     }
 
     function format12Hour(hhmm) {
-      if (!hhmm) return '--:--';
+      if (!hhmm || typeof hhmm !== 'string' || !hhmm.includes(':')) return '--:--';
       const clean = hhmm.split(' ')[0];
       let [h, m] = clean.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return '--:--';
       const ampm = h >= 12 ? 'PM' : 'AM';
       h = h % 12 || 12;
       return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
@@ -836,18 +826,171 @@
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
+      if (!container) return;
       const toast = document.createElement('div');
       const colors = {
         info: 'bg-slate-900 text-white border-slate-700',
         success: 'bg-emerald-900/95 text-emerald-100 border-emerald-500/50',
         warning: 'bg-amber-900/95 text-amber-100 border-amber-500/50'
       };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 4. DATA STRUCTURE, NORMALIZATION & PERSISTENCE
+    // =========================================================================
+    function createEmptyDayLog(dateStr) {
+      return {
+        date: dateStr,
+        jumuah: false,
+        combineDhuhrAsr: false,
+        combineMaghribIsha: false,
+        prayers: {
+          fajr: { prayed: false, time: '', masjid: false, jamaah: false, qadha: false, missed: false },
+          dhuhr: { prayed: false, time: '', masjid: false, jamaah: false, qadha: false, missed: false },
+          asr: { prayed: false, time: '', masjid: false, jamaah: false, qadha: false, missed: false },
+          maghrib: { prayed: false, time: '', masjid: false, jamaah: false, qadha: false, missed: false },
+          isha: { prayed: false, time: '', masjid: false, jamaah: false, qadha: false, missed: false }
+        },
+        nafil: {
+          tahajjud: false,
+          ishraq: false,
+          duha: false,
+          rawatib: false,
+          witr: false,
+          extraCount: 0
+        },
+        siyam: {
+          ramadanStatus: 'none', // 'none' | 'completed' | 'missed'
+          missedPaid: false,
+          nafilFasted: false,
+          nafilType: 'Monday / Thursday Sunnah'
+        }
+      };
+    }
+
+    /**
+     * Ensures any log loaded from localStorage or Firebase has all nested keys
+     * (Firebase Realtime Database omits empty objects/falsey fields in some cases).
+     */
+    function normalizeDayLog(dateStr, raw) {
+      const base = createEmptyDayLog(dateStr);
+      if (!raw || typeof raw !== 'object') return base;
+
+      base.jumuah = !!raw.jumuah;
+      base.combineDhuhrAsr = !!raw.combineDhuhrAsr;
+      base.combineMaghribIsha = !!raw.combineMaghribIsha;
+
+      if (raw.prayers && typeof raw.prayers === 'object') {
+        FARD_PRAYERS.forEach(fp => {
+          const rp = raw.prayers[fp.id];
+          if (rp && typeof rp === 'object') {
+            base.prayers[fp.id] = {
+              prayed: !!rp.prayed,
+              time: typeof rp.time === 'string' ? rp.time : '',
+              masjid: !!rp.masjid,
+              jamaah: !!rp.jamaah,
+              qadha: !!rp.qadha,
+              missed: !!rp.missed
+            };
+          }
+        });
+      }
+
+      if (raw.nafil && typeof raw.nafil === 'object') {
+        NAFIL_TYPES.forEach(nt => {
+          base.nafil[nt.id] = !!raw.nafil[nt.id];
+        });
+        base.nafil.extraCount = Math.max(0, Number(raw.nafil.extraCount) || 0);
+      }
+
+      if (raw.siyam && typeof raw.siyam === 'object') {
+        base.siyam.ramadanStatus = ['none', 'completed', 'missed'].includes(raw.siyam.ramadanStatus)
+          ? raw.siyam.ramadanStatus
+          : 'none';
+        base.siyam.missedPaid = !!raw.siyam.missedPaid;
+        base.siyam.nafilFasted = !!raw.siyam.nafilFasted;
+        base.siyam.nafilType = raw.siyam.nafilType || 'Monday / Thursday Sunnah';
+      }
+
+      return base;
+    }
+
+    function normalizeLogsMap(rawLogs) {
+      const normalized = {};
+      if (!rawLogs || typeof rawLogs !== 'object') return normalized;
+      Object.keys(rawLogs).forEach(dateKey => {
+        normalized[dateKey] = normalizeDayLog(dateKey, rawLogs[dateKey]);
+      });
+      return normalized;
+    }
+
+    function getDayLog(dateStr) {
+      if (!appState.logs[dateStr]) {
+        appState.logs[dateStr] = createEmptyDayLog(dateStr);
+      } else {
+        appState.logs[dateStr] = normalizeDayLog(dateStr, appState.logs[dateStr]);
+      }
+      return appState.logs[dateStr];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState.selectedDate = parsed.selectedDate || getLocalDateString(new Date());
+            appState.zipCode = parsed.zipCode || HOME_ZIP;
+            appState.theme = parsed.theme || 'dark';
+            appState.fidyahRate = Number(parsed.fidyahRate) || 15;
+            appState.forceFriday = !!parsed.forceFriday;
+            appState.updatedAt = Number(parsed.updatedAt) || 0;
+            appState.schedulesCache = parsed.schedulesCache || {};
+            appState.logs = normalizeLogsMap(parsed.logs);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to parse localStorage state:', err);
+      }
+    }
+
     function saveState(skipCloudSync = false) {
       appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
-        console.error('Error saving state:', err);
+        console.error('Error saving state to localStorage:', err);
       }
 
       if (!skipCloudSync && activeRoomRef && !isApplyingRemoteSnapshot) {
@@ -856,7 +999,7 @@
     }
 
     // =========================================================================
-    // 4B. FIREBASE REALTIME DATABASE SYNC (noorpulse_rooms/<roomId>)
+    // 5. FIREBASE REALTIME DATABASE SYNC (`noorpulse_rooms/<roomId>`)
     // =========================================================================
     function initFirebase() {
       try {
@@ -881,7 +1024,7 @@
       for (let i = 0; i < 12; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      return code; // 17 chars (>= 12 required by RTDB rule)
+      return code; // 17 chars (>= 12 required by RTDB rules)
     }
 
     function updateSyncStatusUI(state, detail = '') {
@@ -893,30 +1036,30 @@
       const manualActions = document.getElementById('syncManualActions');
 
       if (state === 'connected') {
-        const shortId = detail.length > 14 ? detail.slice(0, 12) + '…' : detail;
-        dotDesktop.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        dotMobile.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        labelDesktop.textContent = `Synced: ${shortId}`;
-        labelMobile.textContent = 'Synced';
+        const shortId = detail.length > 14 ? detail.slice(0, 12) + '...' : detail;
+        if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        if (labelDesktop) labelDesktop.textContent = `Synced: ${shortId}`;
+        if (labelMobile) labelMobile.textContent = 'Synced';
         if (modalStatus) {
           modalStatus.textContent = `Connected (${detail})`;
           modalStatus.className = 'font-bold text-emerald-600 dark:text-emerald-400';
         }
         if (manualActions) manualActions.classList.remove('hidden');
       } else if (state === 'error') {
-        dotDesktop.className = 'w-2 h-2 rounded-full bg-rose-500';
-        dotMobile.className = 'w-2 h-2 rounded-full bg-rose-500';
-        labelDesktop.textContent = 'Sync Error';
-        labelMobile.textContent = 'Error';
+        if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-rose-500';
+        if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-rose-500';
+        if (labelDesktop) labelDesktop.textContent = 'Sync Error';
+        if (labelMobile) labelMobile.textContent = 'Error';
         if (modalStatus) {
           modalStatus.textContent = detail || 'Permission / Network Error';
           modalStatus.className = 'font-bold text-rose-500';
         }
       } else {
-        dotDesktop.className = 'w-2 h-2 rounded-full bg-slate-400';
-        dotMobile.className = 'w-2 h-2 rounded-full bg-slate-400';
-        labelDesktop.textContent = 'Local Only';
-        labelMobile.textContent = 'Local';
+        if (dotDesktop) dotDesktop.className = 'w-2 h-2 rounded-full bg-slate-400';
+        if (dotMobile) dotMobile.className = 'w-2 h-2 rounded-full bg-slate-400';
+        if (labelDesktop) labelDesktop.textContent = 'Local Only';
+        if (labelMobile) labelMobile.textContent = 'Local';
         if (modalStatus) {
           modalStatus.textContent = 'Local Only (Not Connected)';
           modalStatus.className = 'font-bold text-slate-600 dark:text-slate-300';
@@ -928,7 +1071,6 @@
     function getSyncablePayload() {
       return {
         zipCode: appState.zipCode,
-        cityLabel: appState.cityLabel,
         theme: appState.theme,
         fidyahRate: appState.fidyahRate,
         forceFriday: appState.forceFriday,
@@ -953,7 +1095,7 @@
         if (!silent) showToast('Local data pushed to Firebase room', 'success');
       } catch (err) {
         console.error('Firebase write error:', err);
-        updateSyncStatusUI('error', 'Write rejected (check room length >= 12)');
+        updateSyncStatusUI('error', 'Write rejected (Room ID must be >= 12 chars)');
         if (!silent) showToast('Failed to write to Firebase room', 'warning');
       }
     }
@@ -963,11 +1105,11 @@
       try {
         const snap = await activeRoomRef.once('value');
         const data = snap.val();
-        if (data && data.logs) {
+        if (data && typeof data === 'object') {
           isApplyingRemoteSnapshot = true;
-          appState.logs = data.logs;
+          appState.logs = normalizeLogsMap(data.logs);
           if (data.zipCode) appState.zipCode = data.zipCode;
-          if (data.fidyahRate) appState.fidyahRate = data.fidyahRate;
+          if (data.fidyahRate) appState.fidyahRate = Number(data.fidyahRate) || 15;
           if (typeof data.forceFriday === 'boolean') appState.forceFriday = data.forceFriday;
           saveState(true);
           isApplyingRemoteSnapshot = false;
@@ -983,11 +1125,9 @@
     }
 
     function connectToRoom(rawRoomId, isInitialBoot = false) {
+      if (!firebaseDb) initFirebase();
       if (!firebaseDb) {
-        initFirebase();
-      }
-      if (!firebaseDb) {
-        updateSyncStatusUI('error', 'Firebase SDK not loaded');
+        updateSyncStatusUI('error', 'Firebase SDK unavailable');
         return false;
       }
 
@@ -999,7 +1139,6 @@
         return false;
       }
 
-      // Detach previous listener if switching rooms
       if (activeRoomRef) {
         activeRoomRef.off();
       }
@@ -1009,26 +1148,22 @@
       activeRoomRef = firebaseDb.ref(`noorpulse_rooms/${cleanId}`);
       updateSyncStatusUI('connected', cleanId);
 
-      // Attach live listener
       activeRoomRef.on('value', (snapshot) => {
         const remote = snapshot.val();
         if (!remote) {
-          // Room does not exist in RTDB yet -> initialize it with current local state
           pushLocalToCloud(true);
           return;
         }
 
-        if (remote.logs) {
-          isApplyingRemoteSnapshot = true;
-          appState.logs = remote.logs;
-          if (remote.zipCode) appState.zipCode = remote.zipCode;
-          if (remote.fidyahRate) appState.fidyahRate = remote.fidyahRate;
-          if (typeof remote.forceFriday === 'boolean') appState.forceFriday = remote.forceFriday;
-          appState.updatedAt = remote.updatedAt || Date.now();
-          saveState(true);
-          isApplyingRemoteSnapshot = false;
-          renderAll();
-        }
+        isApplyingRemoteSnapshot = true;
+        appState.logs = normalizeLogsMap(remote.logs);
+        if (remote.zipCode) appState.zipCode = remote.zipCode;
+        if (remote.fidyahRate) appState.fidyahRate = Number(remote.fidyahRate) || 15;
+        if (typeof remote.forceFriday === 'boolean') appState.forceFriday = remote.forceFriday;
+        appState.updatedAt = remote.updatedAt || Date.now();
+        saveState(true);
+        isApplyingRemoteSnapshot = false;
+        renderAll();
       }, (err) => {
         console.error('Firebase listener error:', err);
         updateSyncStatusUI('error', 'Read denied (Room ID must be >= 12 chars)');
@@ -1051,75 +1186,61 @@
       showToast('Disconnected from cloud sync (Local Only)', 'info');
     }
 
-    function getDayLog(dateStr) {
-      if (!appState.logs[dateStr]) {
-        appState.logs[dateStr] = createEmptyDayLog(dateStr);
-      }
-      return appState.logs[dateStr];
-    }
-
     // =========================================================================
-    // 5. ALADHAN API FOR SHAFI'I PRAYER SCHEDULE
+    // 6. ALADHAN SHAFI'I PRAYER SCHEDULE FETCHER (WITH FALLBACK)
     // =========================================================================
     async function fetchPrayerSchedule(dateStr, zipCode) {
-      const cacheKey = `${dateStr}_${zipCode}`;
+      const cleanZip = (zipCode || HOME_ZIP).trim();
+      const cacheKey = `${dateStr}_${cleanZip}`;
       if (appState.schedulesCache[cacheKey]) {
         return appState.schedulesCache[cacheKey];
       }
 
       const statusBadge = document.getElementById('scheduleStatusBadge');
-      if (statusBadge) statusBadge.textContent = 'Fetching Shafi\'i times...';
+      if (statusBadge) statusBadge.textContent = 'Loading Shafi\'i times...';
 
-      // Aladhan expects DD-MM-YYYY
       const [y, m, d] = dateStr.split('-');
       const apiDate = `${d}-${m}-${y}`;
       // method=2 (ISNA), school=0 (Shafi'i / Standard Asr)
-      const url = `https://api.aladhan.com/v1/timingsByAddress/${apiDate}?address=${encodeURIComponent(zipCode + ', USA')}&method=2&school=0`;
+      const url = `https://api.aladhan.com/v1/timingsByAddress/${apiDate}?address=${encodeURIComponent(cleanZip + ', USA')}&method=2&school=0`;
 
       try {
         const res = await fetch(url);
-        if (!res.ok) throw new Error('Network error');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
-        if (json.code === 200 && json.data && json.data.timings) {
+        if (json && json.code === 200 && json.data && json.data.timings) {
           const t = json.data.timings;
           const schedule = {
-            fajr: t.Fajr.split(' ')[0],
-            sunrise: t.Sunrise.split(' ')[0],
-            dhuhr: t.Dhuhr.split(' ')[0],
-            asr: t.Asr.split(' ')[0],
-            maghrib: t.Maghrib.split(' ')[0],
-            isha: t.Isha.split(' ')[0],
+            fajr: (t.Fajr || FALLBACK_TIMINGS.fajr).split(' ')[0],
+            sunrise: (t.Sunrise || FALLBACK_TIMINGS.sunrise).split(' ')[0],
+            dhuhr: (t.Dhuhr || FALLBACK_TIMINGS.dhuhr).split(' ')[0],
+            asr: (t.Asr || FALLBACK_TIMINGS.asr).split(' ')[0],
+            maghrib: (t.Maghrib || FALLBACK_TIMINGS.maghrib).split(' ')[0],
+            isha: (t.Isha || FALLBACK_TIMINGS.isha).split(' ')[0],
             source: 'Aladhan Shafi\'i Live'
           };
           appState.schedulesCache[cacheKey] = schedule;
-          saveState();
+          saveState(true);
           return schedule;
         }
-        throw new Error('Invalid API payload');
+        throw new Error('Unexpected Aladhan format');
       } catch (err) {
-        // Offline / fallback schedule
-        const fallback = {
-          ...FALLBACK_TIMINGS,
-          source: 'Offline Shafi\'i Schedule'
-        };
+        const fallback = { ...FALLBACK_TIMINGS };
         appState.schedulesCache[cacheKey] = fallback;
         return fallback;
       }
     }
 
     // =========================================================================
-    // 6. CORE SCORING ENGINE (EXACT RULES IMPLEMENTATION)
+    // 7. SALAT SCORING ENGINE
     // =========================================================================
-    /**
-     * Calculates the score (0 to 10) for a single Fard prayer on a given day.
-     */
     function calculateSinglePrayerScore(prayerId, dayLog, schedule) {
+      const safeSchedule = schedule || FALLBACK_TIMINGS;
       const dateInfo = formatDisplayDate(dayLog.date);
       const isFriday = dateInfo.isFriday || appState.forceFriday;
       const isTravel = (appState.zipCode.trim() !== HOME_ZIP);
 
-      // 1. Friday Jumu'ah Rule:
-      // If Friday and Jumu'ah is checked, Dhuhr automatically gets 10/10 points.
+      // 1. Friday Jumu'ah rule: if Friday and Jumu'ah checked, Dhuhr is 10/10
       if (prayerId === 'dhuhr' && isFriday && dayLog.jumuah) {
         return {
           score: 10,
@@ -1129,24 +1250,24 @@
       }
 
       const p = dayLog.prayers[prayerId];
-      if (!p) return { score: 0, reason: 'Not logged' };
+      if (!p) return { score: 0, reason: 'Pending' };
 
-      // 2. Missed completely (without Qadha) -> 0 points
+      // 2. Missed -> 0/10
       if (p.missed) {
         return { score: 0, reason: 'Missed (0/10)' };
       }
 
-      // 3. Qadha checkbox -> flat 1/10 points
+      // 3. Qadha -> flat 1/10 without requiring time entry
       if (p.qadha) {
         return { score: 1, reason: 'Qadha Makeup (1/10)' };
       }
 
-      // 4. Not prayed yet -> 0 points
+      // 4. Not prayed yet -> 0/10
       if (!p.prayed) {
         return { score: 0, reason: 'Pending' };
       }
 
-      // 5. Travel Mode Combine Rule (only active when ZIP !== 53719):
+      // 5. Travel Mode Combine rule (only when ZIP !== 53719)
       const isCombinedDhuhrAsr = isTravel && dayLog.combineDhuhrAsr && (prayerId === 'dhuhr' || prayerId === 'asr');
       const isCombinedMaghribIsha = isTravel && dayLog.combineMaghribIsha && (prayerId === 'maghrib' || prayerId === 'isha');
 
@@ -1154,35 +1275,31 @@
         if (p.masjid || p.jamaah) {
           return { score: 10, reason: 'Travel Combined + Masjid/Jama\'ah (10/10)' };
         }
-        return { score: 5, reason: 'Travel Combined Flat Score (5/10)' };
+        return { score: 5, reason: 'Travel Combined Flat (5/10)' };
       }
 
-      // 6. Standard Congregation / Masjid Rules:
-      // Both Masjid AND Jama'ah -> Full 10/10 points
+      // 6. Masjid AND Jama'ah -> Full 10/10
       if (p.masjid && p.jamaah) {
         return { score: 10, reason: 'Masjid + Jama\'ah (10/10)' };
       }
 
-      // 7. Time-decay calculation (Praying right at start = 9/10, closer to next Salat -> decreases toward 1/10)
-      const startMins = timeToMinutes(schedule[prayerId]);
+      // 7. Time-decay calculation from 9/10 at start time down toward 1/10 near next Salat
+      const startMins = timeToMinutes(safeSchedule[prayerId]);
       let endMins = 0;
 
       if (prayerId === 'fajr') {
-        endMins = timeToMinutes(schedule.sunrise);
+        endMins = timeToMinutes(safeSchedule.sunrise);
       } else if (prayerId === 'dhuhr') {
-        endMins = timeToMinutes(schedule.asr);
+        endMins = timeToMinutes(safeSchedule.asr);
       } else if (prayerId === 'asr') {
-        endMins = timeToMinutes(schedule.maghrib);
+        endMins = timeToMinutes(safeSchedule.maghrib);
       } else if (prayerId === 'maghrib') {
-        endMins = timeToMinutes(schedule.isha);
+        endMins = timeToMinutes(safeSchedule.isha);
       } else if (prayerId === 'isha') {
-        // Isha window runs until Islamic Midnight or Fajr next day
-        const fajrNext = timeToMinutes(schedule.fajr) + 24 * 60;
-        endMins = fajrNext;
+        endMins = timeToMinutes(safeSchedule.fajr) + 24 * 60;
       }
 
-      let prayedMins = timeToMinutes(p.time);
-      // Handle after-midnight logging for Isha
+      let prayedMins = timeToMinutes(p.time || safeSchedule[prayerId]);
       if (prayerId === 'isha' && prayedMins < startMins) {
         prayedMins += 24 * 60;
       }
@@ -1191,24 +1308,21 @@
       const windowDuration = Math.max(15, endMins - startMins);
 
       if (prayedMins <= startMins + 5) {
-        // Within 5 minutes of Adhan/start time -> full 9/10
         baseTimeScore = 9;
       } else if (prayedMins >= endMins) {
-        // Right at or past the next prayer time -> 1/10
         baseTimeScore = 1;
       } else {
         const elapsed = prayedMins - startMins;
         const ratio = Math.min(1, Math.max(0, elapsed / windowDuration));
-        // Linear decay from 9 down to 1
         baseTimeScore = Math.round(9 - ratio * 8);
         baseTimeScore = Math.max(1, Math.min(9, baseTimeScore));
       }
 
-      // 8. Bonus for ONLY Masjid OR ONLY Jama'ah (+2 extra points, capped at 9/10)
+      // 8. Only Masjid OR Only Jama'ah -> +2 extra points capped at 9/10
       if (p.masjid || p.jamaah) {
         const bonusScore = Math.min(9, baseTimeScore + 2);
         const label = p.masjid ? 'Masjid Solo (+2, cap 9)' : 'Jama\'ah at Home (+2, cap 9)';
-        return { score: bonusScore, reason: `${label}` };
+        return { score: bonusScore, reason: label };
       }
 
       return { score: baseTimeScore, reason: `Time-based (${baseTimeScore}/10)` };
@@ -1228,34 +1342,30 @@
         if (dayLog.nafil[nt.id]) count++;
       });
       count += Math.max(0, Number(dayLog.nafil.extraCount) || 0);
-      return count * 5; // Flat 5 points per Nafil prayer
+      return count * 5;
     }
 
     function getScoreColorClasses(score) {
       if (score >= 7) {
         return {
           text: 'text-emerald-600 dark:text-emerald-400',
-          bg: 'bg-emerald-500/15 border-emerald-500/30',
-          badge: 'bg-emerald-500 text-white'
+          bg: 'bg-emerald-500/15 border-emerald-500/30'
         };
       } else if (score >= 4) {
         return {
           text: 'text-amber-600 dark:text-amber-400',
-          bg: 'bg-amber-500/15 border-amber-500/30',
-          badge: 'bg-amber-500 text-slate-950'
+          bg: 'bg-amber-500/15 border-amber-500/30'
         };
       } else {
-        // 3 points and less -> Red
         return {
           text: 'text-rose-600 dark:text-rose-400',
-          bg: 'bg-rose-500/15 border-rose-500/30',
-          badge: 'bg-rose-600 text-white'
+          bg: 'bg-rose-500/15 border-rose-500/30'
         };
       }
     }
 
     // =========================================================================
-    // 7. UI RENDERING: HEADER, SALAT & SIYAM
+    // 8. UI RENDERING
     // =========================================================================
     async function renderAll() {
       const dateStr = appState.selectedDate;
@@ -1264,15 +1374,17 @@
       const isTravel = appState.zipCode.trim() !== HOME_ZIP;
       const isFriday = dateInfo.isFriday || appState.forceFriday;
 
-      // 1. Update Header Date & Location
+      // Header Date & Location
       document.getElementById('dayOfWeekDisplay').textContent = dateInfo.dayOfWeek;
       document.getElementById('gregorianDateDisplay').textContent = dateInfo.gregorian;
       document.getElementById('hijriDateDisplay').textContent = dateInfo.hijri;
-      document.querySelectorAll('.selectedDateShort').forEach(el => el.textContent = dateInfo.shortDate);
+      document.querySelectorAll('.selectedDateShort').forEach(el => {
+        el.textContent = dateInfo.shortDate;
+      });
 
       document.getElementById('zipInput').value = appState.zipCode;
       document.getElementById('locationCityDisplay').textContent = isTravel
-        ? `ZIP ${appState.zipCode} (Away)`
+        ? `ZIP ${appState.zipCode} (Travel)`
         : 'Madison, WI (Home)';
 
       const travelBadge = document.getElementById('travelBadge');
@@ -1287,11 +1399,9 @@
         travelCombineCard.classList.add('hidden');
       }
 
-      // Sync Travel Combine Checkboxes
       document.getElementById('combineDhuhrAsrCheckbox').checked = !!dayLog.combineDhuhrAsr;
       document.getElementById('combineMaghribIshaCheckbox').checked = !!dayLog.combineMaghribIsha;
 
-      // Sync Friday Jumu'ah Card
       document.getElementById('forceFridayToggle').checked = !!appState.forceFriday;
       const jumuahCard = document.getElementById('jumuahCard');
       if (isFriday) {
@@ -1301,9 +1411,28 @@
         jumuahCard.classList.add('hidden');
       }
 
-      // 2. Fetch & Render Schedule Banner
-      const schedule = await fetchPrayerSchedule(dateStr, appState.zipCode);
-      document.getElementById('scheduleStatusBadge').textContent = schedule.source;
+      // Render immediately with cached or fallback schedule first so UI is never blank
+      const cacheKey = `${dateStr}_${appState.zipCode.trim()}`;
+      const initialSchedule = appState.schedulesCache[cacheKey] || FALLBACK_TIMINGS;
+      renderScheduleAndCards(dayLog, initialSchedule, isFriday, isTravel);
+
+      // Fetch live schedule if not yet cached, then refresh cards if updated
+      if (!appState.schedulesCache[cacheKey]) {
+        const liveSchedule = await fetchPrayerSchedule(dateStr, appState.zipCode);
+        renderScheduleAndCards(dayLog, liveSchedule, isFriday, isTravel);
+      }
+
+      renderSiyamSection(dayLog);
+      updateCharts();
+      updateAiCoach(false);
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderScheduleAndCards(dayLog, schedule, isFriday, isTravel) {
+      document.getElementById('scheduleStatusBadge').textContent = schedule.source || 'Shafi\'i Schedule';
 
       const scheduleItems = [
         { label: 'Fajr', time: schedule.fajr, icon: 'sunrise' },
@@ -1314,8 +1443,7 @@
         { label: 'Isha', time: schedule.isha, icon: 'moon' }
       ];
 
-      const scheduleGrid = document.getElementById('scheduleGrid');
-      scheduleGrid.innerHTML = scheduleItems.map(item => `
+      document.getElementById('scheduleGrid').innerHTML = scheduleItems.map(item => `
         <div class="px-3 py-2.5 rounded-xl border ${item.muted ? 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80'} flex items-center justify-between">
           <div>
             <span class="text-[11px] font-semibold uppercase tracking-wider ${item.muted ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'} block">
@@ -1329,27 +1457,15 @@
         </div>
       `).join('');
 
-      // 3. Render Five Daily Fard Prayer Cards
       renderFardPrayers(dayLog, schedule, isFriday, isTravel);
-
-      // 4. Render Nafil Section
       renderNafilSection(dayLog);
 
-      // 5. Update Daily Score Badges
       const fardTotal = calculateDayFardTotal(dayLog, schedule);
       const nafilTotal = calculateDayNafilTotal(dayLog);
       document.getElementById('dailyFardTotalBadge').textContent = `${fardTotal} / 50`;
       document.getElementById('dailyNafilTotalBadge').textContent = `${nafilTotal} pts`;
       document.getElementById('nafilScoreDisplay').textContent = nafilTotal;
 
-      // 6. Render Siyam Section
-      renderSiyamSection(dayLog);
-
-      // 7. Update Charts & AI Spiritual Coach
-      updateCharts();
-      updateAiCoach(false);
-
-      // Re-initialize Lucide icons for newly injected HTML
       if (window.lucide) {
         window.lucide.createIcons();
       }
@@ -1371,7 +1487,6 @@
 
         return `
           <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border ${isDhuhrExempt ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex flex-col justify-between space-y-4 transition">
-            <!-- Top Row: Prayer Name, Start Time, Score Badge -->
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="flex items-center gap-2">
@@ -1384,7 +1499,6 @@
                 </p>
               </div>
 
-              <!-- Dynamic Color Score Pill (Green 7-10, Amber 4-6, Red <=3) -->
               <div class="px-3 py-1.5 rounded-xl border ${colorCls.bg} text-right">
                 <span class="text-base font-extrabold ${colorCls.text}">${scoreInfo.score}<span class="text-xs font-semibold opacity-75">/10</span></span>
                 <span class="block text-[10px] font-medium text-slate-500 dark:text-slate-400">${scoreInfo.reason}</span>
@@ -1394,10 +1508,9 @@
             ${isDhuhrExempt ? `
               <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2.5">
                 <i data-lucide="check-circle" class="w-4 h-4 shrink-0 text-emerald-500"></i>
-                <span>Dhuhr is waived because <strong>Jumu'ah</strong> is checked above (10/10 points awarded).</span>
+                <span>Dhuhr is waived because <strong>Prayed Jumu'ah</strong> is checked above (10/10 points awarded).</span>
               </div>
             ` : `
-              <!-- Main Action Row: Prayed Checkbox + Editable Time Input -->
               <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
                 <label class="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
@@ -1409,7 +1522,7 @@
                     class="prayer-checkbox w-5 h-5 rounded accent-emerald-600 cursor-pointer disabled:opacity-40"
                   />
                   <span class="text-sm font-semibold ${p.qadha || p.missed ? 'text-slate-400 line-through' : 'text-slate-800 dark:text-slate-100'}">
-                    Prayed On Time
+                    Prayed
                   </span>
                 </label>
 
@@ -1430,7 +1543,6 @@
                 `}
               </div>
 
-              <!-- Secondary Modifiers: Masjid, Jama'ah, Qadha, Missed -->
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer select-none text-xs ${p.qadha || p.missed ? 'opacity-40 pointer-events-none' : ''}">
                   <input type="checkbox" data-prayer="${fp.id}" data-field="masjid" ${p.masjid ? 'checked' : ''} class="prayer-checkbox rounded accent-emerald-600" />
@@ -1505,12 +1617,10 @@
         missedBox.classList.add('hidden');
       }
 
-      // Nafil Siyam controls
       document.getElementById('nafilFastCheckbox').checked = !!dayLog.siyam.nafilFasted;
       document.getElementById('nafilFastTypeSelect').value = dayLog.siyam.nafilType || 'Monday / Thursday Sunnah';
       document.getElementById('fidyahRateInput').value = appState.fidyahRate;
 
-      // Aggregate across all logged days
       let completedRamadan = 0;
       let missedRamadan = 0;
       let unpaidMissed = 0;
@@ -1541,7 +1651,6 @@
       document.getElementById('fidyahOwedTotal').textContent = `$${owedAmount.toFixed(2)}`;
       document.getElementById('unpaidMissedCount').textContent = unpaidMissed;
 
-      // Render Missed Fasts Ledger
       const ledgerList = document.getElementById('missedFastsLedgerList');
       if (missedEntries.length === 0) {
         ledgerList.innerHTML = `
@@ -1557,7 +1666,7 @@
             <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
               <div>
                 <span class="text-xs font-bold text-slate-900 dark:text-white block">${info.gregorian}</span>
-                <span class="text-[10px] text-slate-500 dark:text-slate-400">${info.hijri} • 0 pts</span>
+                <span class="text-[10px] text-slate-500 dark:text-slate-400">${info.hijri} &bull; 0 pts</span>
               </div>
               <label class="flex items-center gap-2 cursor-pointer select-none">
                 <input type="checkbox" data-ledger-date="${entry.date}" ${paid ? 'checked' : ''} class="ledger-paid-checkbox w-4 h-4 rounded accent-emerald-600" />
@@ -1572,7 +1681,7 @@
     }
 
     // =========================================================================
-    // 8. CHARTS (FARD, NAFIL, AND SIYAM SEPARATE VISUALIZATIONS)
+    // 9. CHARTS (FARD, NAFIL & SIYAM SEPARATE GRAPHS)
     // =========================================================================
     function getLast7DaysDates() {
       const anchor = parseDateString(appState.selectedDate);
@@ -1586,17 +1695,17 @@
     }
 
     function updateCharts() {
+      if (typeof Chart === 'undefined') return;
       const dates = getLast7DaysDates();
       const labels = dates.map(ds => formatDisplayDate(ds).shortDate);
 
       const fardScores = dates.map(ds => {
         const log = getDayLog(ds);
-        const sched = appState.schedulesCache[`${ds}_${appState.zipCode}`] || FALLBACK_TIMINGS;
+        const sched = appState.schedulesCache[`${ds}_${appState.zipCode.trim()}`] || FALLBACK_TIMINGS;
         return calculateDayFardTotal(log, sched);
       });
 
       const nafilScores = dates.map(ds => calculateDayNafilTotal(getDayLog(ds)));
-
       const siyamFardSeries = dates.map(ds => getDayLog(ds).siyam?.ramadanStatus === 'completed' ? 100 : 0);
       const siyamNafilSeries = dates.map(ds => getDayLog(ds).siyam?.nafilFasted ? 50 : 0);
 
@@ -1604,104 +1713,107 @@
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.12)';
       const tickColor = isDark ? '#94a3b8' : '#64748b';
 
-      // 1. Fard Salat Chart
-      const fardCtx = document.getElementById('fardChart').getContext('2d');
-      if (fardChartInstance) fardChartInstance.destroy();
-      fardChartInstance = new Chart(fardCtx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Fard Salat Score',
-            data: fardScores,
-            backgroundColor: fardScores.map(s => s >= 35 ? 'rgba(16, 185, 129, 0.8)' : s >= 20 ? 'rgba(245, 158, 11, 0.8)' : 'rgba(244, 63, 94, 0.8)'),
-            borderRadius: 8,
-            maxBarThickness: 36
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { beginAtZero: true, max: 50, grid: { color: gridColor }, ticks: { color: tickColor } },
-            x: { grid: { display: false }, ticks: { color: tickColor } }
-          }
-        }
-      });
-
-      // 2. Nafil Salat Chart (Separate)
-      const nafilCtx = document.getElementById('nafilChart').getContext('2d');
-      if (nafilChartInstance) nafilChartInstance.destroy();
-      nafilChartInstance = new Chart(nafilCtx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            label: 'Nafil Points (5 pts/prayer)',
-            data: nafilScores,
-            borderColor: '#f59e0b',
-            backgroundColor: 'rgba(245, 158, 11, 0.18)',
-            borderWidth: 2.5,
-            fill: true,
-            tension: 0.35,
-            pointRadius: 4,
-            pointBackgroundColor: '#f59e0b'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { beginAtZero: true, suggestedMax: 30, grid: { color: gridColor }, ticks: { color: tickColor } },
-            x: { grid: { display: false }, ticks: { color: tickColor } }
-          }
-        }
-      });
-
-      // 3. Siyam Fard vs Nafil Separate Chart
-      const siyamCtx = document.getElementById('siyamChart').getContext('2d');
-      if (siyamChartInstance) siyamChartInstance.destroy();
-      siyamChartInstance = new Chart(siyamCtx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Ramadan Fard (+100 pts)',
-              data: siyamFardSeries,
-              backgroundColor: 'rgba(16, 185, 129, 0.85)',
-              borderRadius: 6
-            },
-            {
-              label: 'Nafil Siyam (+50 pts)',
-              data: siyamNafilSeries,
-              backgroundColor: 'rgba(245, 158, 11, 0.85)',
-              borderRadius: 6
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: {
-              labels: { color: tickColor, boxWidth: 12 }
-            }
+      const fardCanvas = document.getElementById('fardChart');
+      if (fardCanvas) {
+        if (fardChartInstance) fardChartInstance.destroy();
+        fardChartInstance = new Chart(fardCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Fard Salat Score',
+              data: fardScores,
+              backgroundColor: fardScores.map(s => s >= 35 ? 'rgba(16, 185, 129, 0.85)' : s >= 20 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(244, 63, 94, 0.85)'),
+              borderRadius: 8,
+              maxBarThickness: 36
+            }]
           },
-          scales: {
-            y: { beginAtZero: true, max: 110, grid: { color: gridColor }, ticks: { color: tickColor } },
-            x: { grid: { display: false }, ticks: { color: tickColor } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, max: 50, grid: { color: gridColor }, ticks: { color: tickColor } },
+              x: { grid: { display: false }, ticks: { color: tickColor } }
+            }
           }
-        }
-      });
+        });
+      }
+
+      const nafilCanvas = document.getElementById('nafilChart');
+      if (nafilCanvas) {
+        if (nafilChartInstance) nafilChartInstance.destroy();
+        nafilChartInstance = new Chart(nafilCanvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Nafil Points (5 pts/prayer)',
+              data: nafilScores,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 4,
+              pointBackgroundColor: '#f59e0b'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, suggestedMax: 30, grid: { color: gridColor }, ticks: { color: tickColor } },
+              x: { grid: { display: false }, ticks: { color: tickColor } }
+            }
+          }
+        });
+      }
+
+      const siyamCanvas = document.getElementById('siyamChart');
+      if (siyamCanvas) {
+        if (siyamChartInstance) siyamChartInstance.destroy();
+        siyamChartInstance = new Chart(siyamCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Ramadan Fard (+100 pts)',
+                data: siyamFardSeries,
+                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                borderRadius: 6
+              },
+              {
+                label: 'Nafil Siyam (+50 pts)',
+                data: siyamNafilSeries,
+                backgroundColor: 'rgba(245, 158, 11, 0.85)',
+                borderRadius: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                labels: { color: tickColor, boxWidth: 12 }
+              }
+            },
+            scales: {
+              y: { beginAtZero: true, max: 110, grid: { color: gridColor }, ticks: { color: tickColor } },
+              x: { grid: { display: false }, ticks: { color: tickColor } }
+            }
+          }
+        });
+      }
     }
 
     // =========================================================================
-    // 9. AI SPIRITUAL COACH (GEMINI API WITH INTELLIGENT LOCAL FALLBACK)
+    // 10. AI SPIRITUAL COACH
     // =========================================================================
-    async function updateAiCoach(useLiveGemini = false) {
+    function updateAiCoach(notify = false) {
       const dates = getLast7DaysDates();
       let totalFard = 0;
       let totalNafil = 0;
@@ -1711,7 +1823,7 @@
 
       dates.forEach(ds => {
         const log = getDayLog(ds);
-        const sched = appState.schedulesCache[`${ds}_${appState.zipCode}`] || FALLBACK_TIMINGS;
+        const sched = appState.schedulesCache[`${ds}_${appState.zipCode.trim()}`] || FALLBACK_TIMINGS;
         totalFard += calculateDayFardTotal(log, sched);
         totalNafil += calculateDayNafilTotal(log);
 
@@ -1732,107 +1844,58 @@
       document.getElementById('aiJamaahRate').textContent = `${jamaahPct}%`;
       document.getElementById('aiNafilTotal').textContent = `${totalNafil} pts`;
 
-      const outputEl = document.getElementById('aiCoachOutput');
+      let strength = '';
+      let focus = '';
+      let sunnahTip = '';
 
-      // Build smart local coaching insights immediately
-      const generateLocalCoaching = () => {
-        let strength = '';
-        let focus = '';
-        let sunnahTip = '';
-
-        if (Number(avgFard) >= 40) {
-          strength = `Masha'Allah! Your 7-day average of <strong>${avgFard}/50</strong> reflects strong discipline in guarding your daily prayers near their opening times.`;
-        } else if (Number(avgFard) >= 28) {
-          strength = `Steady progress at <strong>${avgFard}/50</strong>. You are maintaining your core obligations while building consistency.`;
-        } else {
-          strength = `Every single prayer logged is a step toward Allah. Your current average is <strong>${avgFard}/50</strong>—focus first on praying each Fard before its window closes.`;
-        }
-
-        if (qadhaOrMissed > 0) {
-          focus = `You had <strong>${qadhaOrMissed}</strong> Qadha or missed prayer(s) this week. Try setting an alarm 10 minutes before Fajr and Asr so they never slip past their Shafi'i window.`;
-        } else if (jamaahPct < 60) {
-          focus = `Your congregation/Masjid rate is <strong>${jamaahPct}%</strong>. Even praying in Jama'ah at home with family boosts your spiritual reward (27x) and lifts your score up to 9–10 pts.`;
-        } else {
-          focus = `Impressive <strong>${jamaahPct}%</strong> Jama'ah consistency! Keep anchoring your day around the Masjid Adhan.`;
-        }
-
-        if (totalNafil < 35) {
-          sunnahTip = `Add 2 rakaat of <strong>Salat al-Duha</strong> after sunrise or <strong>Witr</strong> before sleep (+5 Nafil pts each) to surround your Fard prayers with light.`;
-        } else {
-          sunnahTip = `You earned <strong>${totalNafil} Nafil points</strong> this week—beautiful consistency in voluntary worship!`;
-        }
-
-        return `
-          <div class="space-y-2.5">
-            <div class="flex items-start gap-2">
-              <span class="text-emerald-400 font-bold">✦</span>
-              <p>${strength}</p>
-            </div>
-            <div class="flex items-start gap-2">
-              <span class="text-amber-400 font-bold">✦</span>
-              <p>${focus}</p>
-            </div>
-            <div class="flex items-start gap-2">
-              <span class="text-teal-300 font-bold">✦</span>
-              <p>${sunnahTip}</p>
-            </div>
-          </div>
-        `;
-      };
-
-      if (!useLiveGemini) {
-        outputEl.innerHTML = generateLocalCoaching();
-        return;
+      if (Number(avgFard) >= 40) {
+        strength = `Masha'Allah! Your 7-day average of <strong>${avgFard}/50</strong> reflects strong discipline in guarding your daily prayers near their opening Shafi'i times.`;
+      } else if (Number(avgFard) >= 25) {
+        strength = `Steady momentum at <strong>${avgFard}/50</strong>. Keep anchoring your daily routine around the five Adhans to push above 40/50.`;
+      } else {
+        strength = `Every prayer you log is a step closer to Allah. Your 7-day average is <strong>${avgFard}/50</strong>—begin by protecting each Fard prayer within the first 20 minutes of its start time.`;
       }
 
-      // If user explicitly clicked "Analyze", attempt Gemini API call with graceful fallback
-      outputEl.innerHTML = `
-        <div class="flex items-center gap-2 text-emerald-400 text-xs animate-pulse py-8 justify-center">
-          <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-          <span>Reflecting on your 7-day Ibadah log...</span>
+      if (qadhaOrMissed > 0) {
+        focus = `You recorded <strong>${qadhaOrMissed}</strong> Qadha or missed prayer(s) in the last 7 days. Set a reminder 10 minutes before Sunrise (Fajr end) and Maghrib (Asr end) so no window passes unprayed.`;
+      } else if (jamaahPct < 60) {
+        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. Even praying in Jama'ah at home with family multiplies your reward 27-fold and boosts your score.`;
+      } else {
+        focus = `Outstanding <strong>${jamaahPct}%</strong> congregation rate! Guarding Jama'ah at the Masjid brings immense barakah to your day.`;
+      }
+
+      if (totalNafil < 35) {
+        sunnahTip = `Try adding 2 rakaat of <strong>Salat al-Duha</strong> after sunrise or <strong>Witr</strong> before sleep (+5 Nafil pts each) to surround your Fard prayers with light.`;
+      } else {
+        sunnahTip = `Beautiful consistency with <strong>${totalNafil} Nafil points</strong> earned over the past 7 days!`;
+      }
+
+      document.getElementById('aiCoachOutput').innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">&#10022;</span>
+            <p>${strength}</p>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-amber-400 font-bold">&#10022;</span>
+            <p>${focus}</p>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-teal-300 font-bold">&#10022;</span>
+            <p>${sunnahTip}</p>
+          </div>
         </div>
       `;
-      if (window.lucide) window.lucide.createIcons();
 
-      try {
-        const apiKey = "";
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-        const prompt = `You are a compassionate, encouraging Islamic spiritual coach following Shafi'i best practices. Analyze this user's last 7 days of worship:
-        - Average Fard Salat Score: ${avgFard}/50
-        - Jama'ah/Masjid Consistency: ${jamaahPct}%
-        - Qadha/Missed Prayers: ${qadhaOrMissed}
-        - Total Nafil Points (5 pts each): ${totalNafil}
-        - Current Location Mode: ${appState.zipCode === HOME_ZIP ? 'Home (53719)' : 'Traveling (' + appState.zipCode + ')'}
-        Provide 3 concise, uplifting bullet points (1: praise what's going well, 2: practical tip to improve punctuality/Jama'ah, 3: a brief Sunnah motivation). Use clean HTML <b> tags for emphasis, no markdown headers.`;
-
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }]
-          })
-        });
-
-        if (!response.ok) throw new Error('API unavailable');
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          outputEl.innerHTML = `<div class="space-y-2 text-slate-200">${text.replace(/\n/g, '<br/>')}</div>`;
-          showToast('AI Spiritual Coach updated your reflection', 'success');
-          return;
-        }
-        throw new Error('Empty response');
-      } catch (err) {
-        outputEl.innerHTML = generateLocalCoaching();
-        showToast('Spiritual analysis refreshed', 'info');
+      if (notify) {
+        showToast('AI Spiritual Coach reflection updated', 'success');
       }
     }
 
     // =========================================================================
-    // 10. EVENT LISTENERS & INTERACTIONS
+    // 11. EVENT LISTENERS
     // =========================================================================
     function bindEvents() {
-      // Theme Toggles
       const toggleTheme = () => {
         const html = document.documentElement;
         html.classList.toggle('dark');
@@ -1843,30 +1906,28 @@
       document.getElementById('themeToggleDesktop').addEventListener('click', toggleTheme);
       document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
 
-      // Reset Sample Data
       const handleReset = () => {
         showConfirmModal(
-          'Reset to Sample Data?',
-          'This will restore the 7-day sample history for Salat and Siyam and reset ZIP code to 53719.',
+          'Clear All Worship Logs?',
+          'This will clear your local logs and reset ZIP code to 53719. If connected to a Firebase room, it will sync the clean state.',
           () => {
             appState.zipCode = HOME_ZIP;
             appState.selectedDate = getLocalDateString(new Date());
-            appState.logs = seedSampleData();
+            appState.logs = {};
             saveState();
             renderAll();
-            showToast('Sample data restored', 'success');
+            showToast('Logs cleared', 'info');
           }
         );
       };
       document.getElementById('resetDataBtnDesktop').addEventListener('click', handleReset);
       document.getElementById('resetDataBtnMobile').addEventListener('click', handleReset);
 
-      // Date Navigation
       document.getElementById('prevDayBtn').addEventListener('click', () => {
         const d = parseDateString(appState.selectedDate);
         d.setDate(d.getDate() - 1);
         appState.selectedDate = getLocalDateString(d);
-        saveState();
+        saveState(true);
         renderAll();
       });
 
@@ -1874,19 +1935,17 @@
         const d = parseDateString(appState.selectedDate);
         d.setDate(d.getDate() + 1);
         appState.selectedDate = getLocalDateString(d);
-        saveState();
+        saveState(true);
         renderAll();
       });
 
       document.getElementById('todayBtn').addEventListener('click', () => {
         appState.selectedDate = getLocalDateString(new Date());
-        saveState();
+        saveState(true);
         renderAll();
       });
 
-      // ZIP Code Change -> Updates Shafi'i Schedule & Travel Mode
-      const zipInput = document.getElementById('zipInput');
-      zipInput.addEventListener('change', (e) => {
+      document.getElementById('zipInput').addEventListener('change', (e) => {
         const val = e.target.value.trim() || HOME_ZIP;
         appState.zipCode = val;
         saveState();
@@ -1898,7 +1957,6 @@
         }
       });
 
-      // Main Section Tabs (Salat vs Siyam)
       const tabSalatBtn = document.getElementById('tabSalatBtn');
       const tabSiyamBtn = document.getElementById('tabSiyamBtn');
       const salatSection = document.getElementById('salatSection');
@@ -1923,7 +1981,6 @@
         updateCharts();
       });
 
-      // Travel Mode Combine Checkboxes
       document.getElementById('combineDhuhrAsrCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.combineDhuhrAsr = e.target.checked;
@@ -1938,7 +1995,6 @@
         renderAll();
       });
 
-      // Friday Preview Toggle & Jumu'ah Checkbox
       document.getElementById('forceFridayToggle').addEventListener('change', (e) => {
         appState.forceFriday = e.target.checked;
         saveState();
@@ -1955,7 +2011,6 @@
         }
       });
 
-      // Delegated Events for Fard Prayer Cards
       document.getElementById('fardPrayersContainer').addEventListener('change', (e) => {
         const target = e.target;
         const prayerId = target.dataset.prayer;
@@ -1970,24 +2025,20 @@
           p[field] = checked;
 
           if (field === 'prayed' && checked) {
-            // Auto-record current time when Prayed is checked, user can edit immediately
             p.time = getCurrentHHMM();
             p.qadha = false;
             p.missed = false;
           } else if (field === 'qadha' && checked) {
-            // Qadha automatically sets flat 1/10 without requiring time input
             p.prayed = false;
             p.missed = false;
             p.masjid = false;
             p.jamaah = false;
           } else if (field === 'missed' && checked) {
-            // Missed sets 0/10
             p.prayed = false;
             p.qadha = false;
             p.masjid = false;
             p.jamaah = false;
           } else if ((field === 'masjid' || field === 'jamaah') && checked) {
-            // Checking Masjid or Jama'ah implies the prayer was prayed
             if (!p.prayed) {
               p.prayed = true;
               p.time = getCurrentHHMM();
@@ -2005,7 +2056,6 @@
         }
       });
 
-      // Nafil Checkboxes & Counter
       document.getElementById('nafilCheckboxesGrid').addEventListener('change', (e) => {
         if (e.target.classList.contains('nafil-checkbox')) {
           const id = e.target.dataset.nafil;
@@ -2016,8 +2066,7 @@
         }
       });
 
-      const extraNafilInput = document.getElementById('extraNafilCount');
-      extraNafilInput.addEventListener('change', (e) => {
+      document.getElementById('extraNafilCount').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.nafil.extraCount = Math.max(0, parseInt(e.target.value, 10) || 0);
         saveState();
@@ -2038,12 +2087,10 @@
         renderAll();
       });
 
-      // AI Spiritual Coach Refresh Button
       document.getElementById('refreshAiCoachBtn').addEventListener('click', () => {
         updateAiCoach(true);
       });
 
-      // Siyam Ramadan Status Buttons
       const setRamadanStatus = (status) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.ramadanStatus = status;
@@ -2060,7 +2107,6 @@
         showToast('Missed fast logged (0 pts, Fidyah calculated)', 'warning');
       });
 
-      // Missed Fast Paid Checkbox (Current Day)
       document.getElementById('missedFastPaidCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.missedPaid = e.target.checked;
@@ -2068,7 +2114,6 @@
         renderAll();
       });
 
-      // Nafil Siyam Checkbox & Type
       document.getElementById('nafilFastCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.nafilFasted = e.target.checked;
@@ -2085,14 +2130,12 @@
         saveState();
       });
 
-      // Fidyah Rate Input
       document.getElementById('fidyahRateInput').addEventListener('change', (e) => {
         appState.fidyahRate = Math.max(1, Number(e.target.value) || 15);
         saveState();
         renderAll();
       });
 
-      // Missed Fasts Ledger Delegated Paid Toggle
       document.getElementById('missedFastsLedgerList').addEventListener('change', (e) => {
         if (e.target.classList.contains('ledger-paid-checkbox')) {
           const targetDate = e.target.dataset.ledgerDate;
@@ -2103,7 +2146,7 @@
         }
       });
 
-      // Cloud Sync Modal Controls
+      // Cloud Sync Modal Events
       const syncModal = document.getElementById('syncModal');
       const roomIdInput = document.getElementById('roomIdInput');
       const roomIdCharCount = document.getElementById('roomIdCharCount');
@@ -2166,20 +2209,21 @@
     }
 
     // =========================================================================
-    // 11. BOOTSTRAP APPLICATION
+    // 12. BOOTSTRAP APPLICATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       initFirebase();
       loadState();
+
       if (appState.theme === 'light') {
         document.documentElement.classList.remove('dark');
       } else {
         document.documentElement.classList.add('dark');
       }
+
       bindEvents();
       renderAll();
 
-      // Auto-reconnect saved Room ID if present
       const savedRoomId = localStorage.getItem(ROOM_STORAGE_KEY);
       if (savedRoomId && savedRoomId.length >= 12) {
         connectToRoom(savedRoomId, true);
