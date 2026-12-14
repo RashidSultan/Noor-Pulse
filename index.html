@@ -14,6 +14,9 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Firebase Compat SDK (App + Realtime Database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
     tailwind.config = {
@@ -55,6 +58,78 @@
 
   <!-- Toast Notification Container (Replaces alert/confirm) -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Firebase Cloud Sync Modal -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Firebase Cloud Sync</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Path: <code class="text-emerald-600 dark:text-emerald-400">noorpulse_rooms/&lt;roomId&gt;</code></p>
+          </div>
+        </div>
+        <button id="closeSyncModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-500 dark:text-slate-400">Connection Status</span>
+          <span id="syncModalStatusText" class="font-bold text-slate-700 dark:text-slate-200">Local Only</span>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+          Your database rule requires a Room Code of <strong>at least 12 characters</strong> (letters, numbers, hyphens, or underscores). Enter the same code on your phone and computer to sync live.
+        </p>
+      </div>
+
+      <div class="space-y-2">
+        <label for="roomIdInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          Room Code (Min 12 Characters)
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="roomIdInput"
+            type="text"
+            placeholder="e.g. noorpulse_rashid_01"
+            class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+          />
+          <button id="copyRoomIdBtn" type="button" title="Copy Room Code" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <button id="generateRoomIdBtn" type="button" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Generate 16-Char Room Code</span>
+          </button>
+          <span id="roomIdCharCount" class="text-[11px] font-mono text-slate-400">0 / 12 min</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button id="connectRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
+          Connect & Sync Live
+        </button>
+        <button id="disconnectRoomBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 hover:text-rose-500 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700 transition">
+          Disconnect (Local Only)
+        </button>
+      </div>
+
+      <div id="syncManualActions" class="hidden pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <button id="pushLocalToCloudBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
+          Push Local → Cloud
+        </button>
+        <button id="pullCloudToLocalBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition">
+          Pull Cloud → Local
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Confirmation Modal (Replaces confirm) -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
@@ -100,6 +175,10 @@
           </div>
 
           <div class="flex items-center gap-2 lg:hidden">
+            <button id="syncStatusBtnMobile" title="Firebase Cloud Sync" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+              <span id="syncDotMobile" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="syncLabelMobile">Local</span>
+            </button>
             <button id="resetDataBtnMobile" title="Reset Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
@@ -163,6 +242,10 @@
           </div>
 
           <div class="hidden lg:flex items-center gap-2">
+            <button id="syncStatusBtnDesktop" title="Configure Firebase Cloud Sync" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:border-emerald-500/50 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+              <span id="syncDotDesktop" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="syncLabelDesktop">Local Only</span>
+            </button>
             <button id="resetDataBtnDesktop" title="Reset Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
@@ -630,7 +713,27 @@
     // 1. CONSTANTS & CONFIGURATION
     // =========================================================================
     const STORAGE_KEY = 'noorpulse_tracker_v1';
+    const ROOM_STORAGE_KEY = 'noorpulse_room_id_v1';
     const HOME_ZIP = '53719';
+
+    // Embedded Firebase Configuration for rst-prod-sync
+    const firebaseConfig = {
+      apiKey: "AIzaSyCFojVj4wdd8FXqHwLi9qiRed7LZRT72hQ",
+      authDomain: "rst-prod-sync.firebaseapp.com",
+      databaseURL: "https://rst-prod-sync-default-rtdb.firebaseio.com",
+      projectId: "rst-prod-sync",
+      storageBucket: "rst-prod-sync.firebasestorage.app",
+      messagingSenderId: "329447332242",
+      appId: "1:329447332242:web:09e656245364e77800094b",
+      measurementId: "G-ZNJDT7M2TW"
+    };
+
+    let firebaseDb = null;
+    let activeRoomRef = null;
+    let activeRoomId = '';
+    let isApplyingRemoteSnapshot = false;
+    let syncSaveTimer = null;
+
     const FARD_PRAYERS = [
       { id: 'fajr', name: 'Fajr', arabic: 'الفجر', nextKey: 'sunrise' },
       { id: 'dhuhr', name: 'Dhuhr', arabic: 'الظهر', nextKey: 'asr' },
@@ -666,6 +769,7 @@
       theme: 'dark',
       fidyahRate: 15,
       forceFriday: false,
+      updatedAt: 0,
       schedulesCache: {}, // { 'YYYY-MM-DD_ZIP': { fajr, sunrise, dhuhr, asr, maghrib, isha, city } }
       logs: {} // Keyed by YYYY-MM-DD
     };
@@ -738,213 +842,213 @@
         success: 'bg-emerald-900/95 text-emerald-100 border-emerald-500/50',
         warning: 'bg-amber-900/95 text-amber-100 border-amber-500/50'
       };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center justify-between gap-3 transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${message}</span>`;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    function showConfirmModal(title, message, onConfirm) {
-      const modal = document.getElementById('confirmModal');
-      document.getElementById('confirmTitle').textContent = title;
-      document.getElementById('confirmMessage').textContent = message;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      };
-
-      document.getElementById('confirmCancelBtn').onclick = cleanup;
-      document.getElementById('confirmOkBtn').onclick = () => {
-        cleanup();
-        onConfirm();
-      };
-    }
-
-    // =========================================================================
-    // 4. DATA INITIALIZATION & SAMPLE HISTORY SEEDING
-    // =========================================================================
-    function createEmptyDayLog(dateStr) {
-      return {
-        date: dateStr,
-        zipCode: appState.zipCode,
-        jumuah: false,
-        combineDhuhrAsr: false,
-        combineMaghribIsha: false,
-        prayers: {
-          fajr: { prayed: false, time: '06:00', masjid: false, jamaah: false, qadha: false, missed: false },
-          dhuhr: { prayed: false, time: '12:15', masjid: false, jamaah: false, qadha: false, missed: false },
-          asr: { prayed: false, time: '14:30', masjid: false, jamaah: false, qadha: false, missed: false },
-          maghrib: { prayed: false, time: '16:45', masjid: false, jamaah: false, qadha: false, missed: false },
-          isha: { prayed: false, time: '18:30', masjid: false, jamaah: false, qadha: false, missed: false }
-        },
-        nafil: {
-          tahajjud: false,
-          duha: false,
-          rawatib: false,
-          witr: false,
-          extraCount: 0
-        },
-        siyam: {
-          ramadanStatus: 'none', // 'none' | 'completed' | 'missed'
-          missedPaid: false,
-          nafilFasted: false,
-          nafilType: 'Monday / Thursday Sunnah'
-        }
-      };
-    }
-
-    function seedSampleData() {
-      const today = new Date();
-      const logs = {};
-
-      // Populate past 6 days + today with realistic sample progress so charts shine immediately
-      const samplePatterns = [
-        // 6 days ago
-        {
-          offset: -6,
-          prayers: {
-            fajr: { prayed: true, time: '06:05', masjid: false, jamaah: false, qadha: false, missed: false },
-            dhuhr: { prayed: true, time: '12:10', masjid: true, jamaah: true, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:25', masjid: false, jamaah: false, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:45', masjid: true, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '18:40', masjid: false, jamaah: true, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: false, duha: true, rawatib: true, witr: true, extraCount: 0 },
-          siyam: { ramadanStatus: 'completed', missedPaid: false, nafilFasted: false, nafilType: 'Monday / Thursday Sunnah' }
-        },
-        // 5 days ago
-        {
-          offset: -5,
-          prayers: {
-            fajr: { prayed: false, time: '06:00', masjid: false, jamaah: false, qadha: true, missed: false },
-            dhuhr: { prayed: true, time: '12:35', masjid: false, jamaah: false, qadha: false, missed: false },
-            asr: { prayed: true, time: '15:10', masjid: false, jamaah: false, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:50', masjid: false, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '19:15', masjid: false, jamaah: false, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: false, duha: false, rawatib: true, witr: true, extraCount: 0 },
-          siyam: { ramadanStatus: 'missed', missedPaid: false, nafilFasted: false, nafilType: 'Monday / Thursday Sunnah' }
-        },
-        // 4 days ago
-        {
-          offset: -4,
-          prayers: {
-            fajr: { prayed: true, time: '05:58', masjid: true, jamaah: true, qadha: false, missed: false },
-            dhuhr: { prayed: true, time: '12:08', masjid: true, jamaah: true, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:22', masjid: false, jamaah: false, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:44', masjid: true, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '18:20', masjid: true, jamaah: true, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: true, duha: true, rawatib: true, witr: true, extraCount: 1 },
-          siyam: { ramadanStatus: 'completed', missedPaid: false, nafilFasted: true, nafilType: 'Monday / Thursday Sunnah' }
-        },
-        // 3 days ago (Friday if today is Monday)
-        {
-          offset: -3,
-          jumuah: true,
-          prayers: {
-            fajr: { prayed: true, time: '06:02', masjid: true, jamaah: true, qadha: false, missed: false },
-            dhuhr: { prayed: false, time: '12:15', masjid: false, jamaah: false, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:30', masjid: false, jamaah: true, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:45', masjid: true, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '18:25', masjid: true, jamaah: true, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: false, duha: true, rawatib: true, witr: true, extraCount: 2 },
-          siyam: { ramadanStatus: 'completed', missedPaid: false, nafilFasted: false, nafilType: 'Monday / Thursday Sunnah' }
-        },
-        // 2 days ago
-        {
-          offset: -2,
-          prayers: {
-            fajr: { prayed: true, time: '06:45', masjid: false, jamaah: false, qadha: false, missed: false },
-            dhuhr: { prayed: true, time: '13:40', masjid: false, jamaah: false, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:25', masjid: false, jamaah: false, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:48', masjid: false, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '18:35', masjid: false, jamaah: false, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: false, duha: false, rawatib: false, witr: true, extraCount: 0 },
-          siyam: { ramadanStatus: 'missed', missedPaid: true, nafilFasted: false, nafilType: 'Monday / Thursday Sunnah' }
-        },
-        // Yesterday
-        {
-          offset: -1,
-          prayers: {
-            fajr: { prayed: true, time: '06:00', masjid: false, jamaah: true, qadha: false, missed: false },
-            dhuhr: { prayed: true, time: '12:12', masjid: true, jamaah: true, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:20', masjid: true, jamaah: true, qadha: false, missed: false },
-            maghrib: { prayed: true, time: '16:43', masjid: true, jamaah: true, qadha: false, missed: false },
-            isha: { prayed: true, time: '18:18', masjid: false, jamaah: true, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: true, duha: false, rawatib: true, witr: true, extraCount: 1 },
-          siyam: { ramadanStatus: 'completed', missedPaid: false, nafilFasted: true, nafilType: 'Ayyam al-Beed (13th, 14th, 15th Hijri)' }
-        },
-        // Today
-        {
-          offset: 0,
-          prayers: {
-            fajr: { prayed: true, time: '05:58', masjid: true, jamaah: true, qadha: false, missed: false },
-            dhuhr: { prayed: true, time: '12:08', masjid: false, jamaah: true, qadha: false, missed: false },
-            asr: { prayed: true, time: '14:25', masjid: false, jamaah: false, qadha: false, missed: false },
-            maghrib: { prayed: false, time: '16:45', masjid: false, jamaah: false, qadha: false, missed: false },
-            isha: { prayed: false, time: '18:20', masjid: false, jamaah: false, qadha: false, missed: false }
-          },
-          nafil: { tahajjud: false, duha: true, rawatib: true, witr: false, extraCount: 0 },
-          siyam: { ramadanStatus: 'none', missedPaid: false, nafilFasted: true, nafilType: 'Monday / Thursday Sunnah' }
-        }
-      ];
-
-      samplePatterns.forEach(item => {
-        const d = new Date(today);
-        d.setDate(today.getDate() + item.offset);
-        const key = getLocalDateString(d);
-        logs[key] = {
-          date: key,
-          zipCode: HOME_ZIP,
-          jumuah: !!item.jumuah,
-          combineDhuhrAsr: false,
-          combineMaghribIsha: false,
-          prayers: item.prayers,
-          nafil: item.nafil,
-          siyam: item.siyam
-        };
-      });
-
-      return logs;
-    }
-
-    function loadState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          appState = { ...appState, ...parsed };
-        } else {
-          appState.logs = seedSampleData();
-          saveState();
-        }
-      } catch (err) {
-        console.error('Error reading state:', err);
-        appState.logs = seedSampleData();
-      }
-    }
-
-    function saveState() {
+    function saveState(skipCloudSync = false) {
+      appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
         console.error('Error saving state:', err);
       }
+
+      if (!skipCloudSync && activeRoomRef && !isApplyingRemoteSnapshot) {
+        scheduleCloudPush();
+      }
+    }
+
+    // =========================================================================
+    // 4B. FIREBASE REALTIME DATABASE SYNC (noorpulse_rooms/<roomId>)
+    // =========================================================================
+    function initFirebase() {
+      try {
+        if (window.firebase && !firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        if (window.firebase) {
+          firebaseDb = firebase.database();
+        }
+      } catch (err) {
+        console.error('Firebase initialization failed:', err);
+      }
+    }
+
+    function sanitizeRoomId(raw) {
+      return String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      let code = 'noor_';
+      for (let i = 0; i < 12; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code; // 17 chars (>= 12 required by RTDB rule)
+    }
+
+    function updateSyncStatusUI(state, detail = '') {
+      const dotDesktop = document.getElementById('syncDotDesktop');
+      const dotMobile = document.getElementById('syncDotMobile');
+      const labelDesktop = document.getElementById('syncLabelDesktop');
+      const labelMobile = document.getElementById('syncLabelMobile');
+      const modalStatus = document.getElementById('syncModalStatusText');
+      const manualActions = document.getElementById('syncManualActions');
+
+      if (state === 'connected') {
+        const shortId = detail.length > 14 ? detail.slice(0, 12) + '…' : detail;
+        dotDesktop.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        dotMobile.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        labelDesktop.textContent = `Synced: ${shortId}`;
+        labelMobile.textContent = 'Synced';
+        if (modalStatus) {
+          modalStatus.textContent = `Connected (${detail})`;
+          modalStatus.className = 'font-bold text-emerald-600 dark:text-emerald-400';
+        }
+        if (manualActions) manualActions.classList.remove('hidden');
+      } else if (state === 'error') {
+        dotDesktop.className = 'w-2 h-2 rounded-full bg-rose-500';
+        dotMobile.className = 'w-2 h-2 rounded-full bg-rose-500';
+        labelDesktop.textContent = 'Sync Error';
+        labelMobile.textContent = 'Error';
+        if (modalStatus) {
+          modalStatus.textContent = detail || 'Permission / Network Error';
+          modalStatus.className = 'font-bold text-rose-500';
+        }
+      } else {
+        dotDesktop.className = 'w-2 h-2 rounded-full bg-slate-400';
+        dotMobile.className = 'w-2 h-2 rounded-full bg-slate-400';
+        labelDesktop.textContent = 'Local Only';
+        labelMobile.textContent = 'Local';
+        if (modalStatus) {
+          modalStatus.textContent = 'Local Only (Not Connected)';
+          modalStatus.className = 'font-bold text-slate-600 dark:text-slate-300';
+        }
+        if (manualActions) manualActions.classList.add('hidden');
+      }
+    }
+
+    function getSyncablePayload() {
+      return {
+        zipCode: appState.zipCode,
+        cityLabel: appState.cityLabel,
+        theme: appState.theme,
+        fidyahRate: appState.fidyahRate,
+        forceFriday: appState.forceFriday,
+        logs: appState.logs,
+        updatedAt: appState.updatedAt || Date.now()
+      };
+    }
+
+    function scheduleCloudPush() {
+      if (!activeRoomRef) return;
+      clearTimeout(syncSaveTimer);
+      syncSaveTimer = setTimeout(() => {
+        pushLocalToCloud(true);
+      }, 350);
+    }
+
+    async function pushLocalToCloud(silent = false) {
+      if (!activeRoomRef) return;
+      try {
+        await activeRoomRef.set(getSyncablePayload());
+        updateSyncStatusUI('connected', activeRoomId);
+        if (!silent) showToast('Local data pushed to Firebase room', 'success');
+      } catch (err) {
+        console.error('Firebase write error:', err);
+        updateSyncStatusUI('error', 'Write rejected (check room length >= 12)');
+        if (!silent) showToast('Failed to write to Firebase room', 'warning');
+      }
+    }
+
+    async function pullCloudToLocal() {
+      if (!activeRoomRef) return;
+      try {
+        const snap = await activeRoomRef.once('value');
+        const data = snap.val();
+        if (data && data.logs) {
+          isApplyingRemoteSnapshot = true;
+          appState.logs = data.logs;
+          if (data.zipCode) appState.zipCode = data.zipCode;
+          if (data.fidyahRate) appState.fidyahRate = data.fidyahRate;
+          if (typeof data.forceFriday === 'boolean') appState.forceFriday = data.forceFriday;
+          saveState(true);
+          isApplyingRemoteSnapshot = false;
+          renderAll();
+          showToast('Pulled latest logs from Firebase room', 'success');
+        } else {
+          showToast('Room is currently empty in Firebase', 'info');
+        }
+      } catch (err) {
+        isApplyingRemoteSnapshot = false;
+        showToast('Unable to pull from Firebase room', 'warning');
+      }
+    }
+
+    function connectToRoom(rawRoomId, isInitialBoot = false) {
+      if (!firebaseDb) {
+        initFirebase();
+      }
+      if (!firebaseDb) {
+        updateSyncStatusUI('error', 'Firebase SDK not loaded');
+        return false;
+      }
+
+      const cleanId = sanitizeRoomId(rawRoomId);
+      if (cleanId.length < 12) {
+        if (!isInitialBoot) {
+          showToast('Room Code must be at least 12 characters long', 'warning');
+        }
+        return false;
+      }
+
+      // Detach previous listener if switching rooms
+      if (activeRoomRef) {
+        activeRoomRef.off();
+      }
+
+      activeRoomId = cleanId;
+      localStorage.setItem(ROOM_STORAGE_KEY, cleanId);
+      activeRoomRef = firebaseDb.ref(`noorpulse_rooms/${cleanId}`);
+      updateSyncStatusUI('connected', cleanId);
+
+      // Attach live listener
+      activeRoomRef.on('value', (snapshot) => {
+        const remote = snapshot.val();
+        if (!remote) {
+          // Room does not exist in RTDB yet -> initialize it with current local state
+          pushLocalToCloud(true);
+          return;
+        }
+
+        if (remote.logs) {
+          isApplyingRemoteSnapshot = true;
+          appState.logs = remote.logs;
+          if (remote.zipCode) appState.zipCode = remote.zipCode;
+          if (remote.fidyahRate) appState.fidyahRate = remote.fidyahRate;
+          if (typeof remote.forceFriday === 'boolean') appState.forceFriday = remote.forceFriday;
+          appState.updatedAt = remote.updatedAt || Date.now();
+          saveState(true);
+          isApplyingRemoteSnapshot = false;
+          renderAll();
+        }
+      }, (err) => {
+        console.error('Firebase listener error:', err);
+        updateSyncStatusUI('error', 'Read denied (Room ID must be >= 12 chars)');
+      });
+
+      if (!isInitialBoot) {
+        showToast(`Connected to room: ${cleanId}`, 'success');
+      }
+      return true;
+    }
+
+    function disconnectFromRoom() {
+      if (activeRoomRef) {
+        activeRoomRef.off();
+        activeRoomRef = null;
+      }
+      activeRoomId = '';
+      localStorage.removeItem(ROOM_STORAGE_KEY);
+      updateSyncStatusUI('local');
+      showToast('Disconnected from cloud sync (Local Only)', 'info');
     }
 
     function getDayLog(dateStr) {
@@ -1998,12 +2102,74 @@
           renderAll();
         }
       });
+
+      // Cloud Sync Modal Controls
+      const syncModal = document.getElementById('syncModal');
+      const roomIdInput = document.getElementById('roomIdInput');
+      const roomIdCharCount = document.getElementById('roomIdCharCount');
+
+      const updateCharCounter = () => {
+        const len = sanitizeRoomId(roomIdInput.value).length;
+        roomIdCharCount.textContent = `${len} / 12 min`;
+        roomIdCharCount.className = len >= 12
+          ? 'text-[11px] font-mono font-bold text-emerald-500'
+          : 'text-[11px] font-mono text-amber-500';
+      };
+
+      const openSyncModal = () => {
+        roomIdInput.value = activeRoomId || '';
+        updateCharCounter();
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      };
+
+      const closeSyncModal = () => {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      };
+
+      document.getElementById('syncStatusBtnDesktop').addEventListener('click', openSyncModal);
+      document.getElementById('syncStatusBtnMobile').addEventListener('click', openSyncModal);
+      document.getElementById('closeSyncModalBtn').addEventListener('click', closeSyncModal);
+      syncModal.addEventListener('click', (e) => {
+        if (e.target === syncModal) closeSyncModal();
+      });
+
+      roomIdInput.addEventListener('input', updateCharCounter);
+
+      document.getElementById('generateRoomIdBtn').addEventListener('click', () => {
+        roomIdInput.value = generateRoomCode();
+        updateCharCounter();
+      });
+
+      document.getElementById('copyRoomIdBtn').addEventListener('click', () => {
+        if (!roomIdInput.value.trim()) return;
+        roomIdInput.select();
+        document.execCommand('copy');
+        showToast('Room Code copied to clipboard', 'success');
+      });
+
+      document.getElementById('connectRoomBtn').addEventListener('click', () => {
+        if (connectToRoom(roomIdInput.value, false)) {
+          closeSyncModal();
+        }
+      });
+
+      document.getElementById('disconnectRoomBtn').addEventListener('click', () => {
+        disconnectFromRoom();
+        roomIdInput.value = '';
+        updateCharCounter();
+      });
+
+      document.getElementById('pushLocalToCloudBtn').addEventListener('click', () => pushLocalToCloud(false));
+      document.getElementById('pullCloudToLocalBtn').addEventListener('click', () => pullCloudToLocal());
     }
 
     // =========================================================================
     // 11. BOOTSTRAP APPLICATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
       loadState();
       if (appState.theme === 'light') {
         document.documentElement.classList.remove('dark');
@@ -2012,6 +2178,14 @@
       }
       bindEvents();
       renderAll();
+
+      // Auto-reconnect saved Room ID if present
+      const savedRoomId = localStorage.getItem(ROOM_STORAGE_KEY);
+      if (savedRoomId && savedRoomId.length >= 12) {
+        connectToRoom(savedRoomId, true);
+      } else {
+        updateSyncStatusUI('local');
+      }
     });
   </script>
 </body>
