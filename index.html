@@ -179,7 +179,7 @@
               <span id="syncDotMobile" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="syncLabelMobile">Local</span>
             </button>
-            <button id="resetDataBtnMobile" type="button" title="Reset Day / Sample Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
+            <button id="resetDataBtnMobile" type="button" title="Reset Local Data" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-emerald-500 transition">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
             <button id="themeToggleMobile" type="button" title="Toggle Theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-amber-500 transition">
@@ -197,12 +197,12 @@
 
           <div class="px-2 text-center min-w-[215px]">
             <div class="flex items-center justify-center gap-1.5">
-              <span id="dayOfWeekDisplay" class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Monday</span>
+              <span id="dayOfWeekDisplay" class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Tuesday</span>
               <span class="text-slate-400">&bull;</span>
-              <span id="gregorianDateDisplay" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Dec 14, 2026</span>
+              <span id="gregorianDateDisplay" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Dec 15, 2026</span>
             </div>
             <div id="hijriDateDisplay" class="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">
-              4 Rajab 1448 AH
+              5 Rajab 1448 AH
             </div>
           </div>
 
@@ -279,13 +279,13 @@
     <!-- =================================================================== -->
     <section id="salatSection" class="space-y-6">
 
-      <!-- Today's Shafi'i Schedule Banner -->
+      <!-- Date-Specific Shafi'i Schedule Banner -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              Daily Shafi'i Prayer Schedule
+              Shafi'i Prayer Schedule (<span class="selectedDateShort text-emerald-600 dark:text-emerald-400"></span>)
             </h2>
             <span id="scheduleStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
               Ready
@@ -395,7 +395,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="nafilCheckboxesGrid">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="nafilCheckboxesGrid">
           <!-- Rendered via JS -->
         </div>
 
@@ -685,15 +685,17 @@
   <script>
     /**
      * NoorPulse - Islamic Worship & Activity Tracker
-     * Complete self-contained application with Firebase Realtime Database sync
-     * under `noorpulse_rooms/<roomId>`.
+     * Features:
+     * 1. Date-specific Shafi'i prayer times (Aladhan API keyed by ZIP + Date, moving 1-3 mins daily)
+     * 2. 3-Part Islamic Night Isha scoring (2nd Third = Most Afzal 9/10 individual)
+     * 3. Firebase Realtime Database sync under `noorpulse_rooms/<roomId>`
      */
 
     // =========================================================================
     // 1. CONSTANTS & FIREBASE CONFIGURATION
     // =========================================================================
-    const STORAGE_KEY = 'noorpulse_tracker_v2';
-    const ROOM_STORAGE_KEY = 'noorpulse_room_id_v2';
+    const STORAGE_KEY = 'noorpulse_tracker_v3';
+    const ROOM_STORAGE_KEY = 'noorpulse_room_id_v3';
     const HOME_ZIP = '53719';
 
     const firebaseConfig = {
@@ -708,11 +710,11 @@
     };
 
     const FARD_PRAYERS = [
-      { id: 'fajr', name: 'Fajr', arabic: 'الفجر', nextKey: 'sunrise' },
-      { id: 'dhuhr', name: 'Dhuhr', arabic: 'الظهر', nextKey: 'asr' },
-      { id: 'asr', name: 'Asr', arabic: 'العصر', nextKey: 'maghrib' },
-      { id: 'maghrib', name: 'Maghrib', arabic: 'المغرب', nextKey: 'isha' },
-      { id: 'isha', name: 'Isha', arabic: 'العشاء', nextKey: 'fajrNext' }
+      { id: 'fajr', name: 'Fajr', arabic: 'الفجر' },
+      { id: 'dhuhr', name: 'Dhuhr', arabic: 'الظهر' },
+      { id: 'asr', name: 'Asr', arabic: 'العصر' },
+      { id: 'maghrib', name: 'Maghrib', arabic: 'المغرب' },
+      { id: 'isha', name: 'Isha', arabic: 'العشاء' }
     ];
 
     const NAFIL_TYPES = [
@@ -720,18 +722,9 @@
       { id: 'ishraq', label: 'Ishraq', desc: 'Post-sunrise' },
       { id: 'duha', label: 'Duha', desc: 'Forenoon' },
       { id: 'rawatib', label: 'Rawatib', desc: '12 Sunnah' },
+      { id: 'awwabin', label: 'Awwabin', desc: 'Post-Maghrib' },
       { id: 'witr', label: 'Witr', desc: 'Night closing' }
     ];
-
-    const FALLBACK_TIMINGS = {
-      fajr: '05:54',
-      sunrise: '07:24',
-      dhuhr: '12:03',
-      asr: '14:18',
-      maghrib: '16:41',
-      isha: '18:11',
-      source: 'Shafi\'i Schedule'
-    };
 
     // =========================================================================
     // 2. APPLICATION STATE & FIREBASE VARIABLES
@@ -749,7 +742,7 @@
       fidyahRate: 15,
       forceFriday: false,
       updatedAt: 0,
-      schedulesCache: {},
+      schedulesCache: {}, // Keyed by `${zip}_${YYYY-MM-DD}`
       logs: {}
     };
 
@@ -758,7 +751,7 @@
     let siyamChartInstance = null;
 
     // =========================================================================
-    // 3. DATE, TIME & NOTIFICATION HELPERS
+    // 3. DATE, ASTRONOMICAL FALLBACK & TIME HELPERS
     // =========================================================================
     function getLocalDateString(dateObj) {
       const y = dateObj.getFullYear();
@@ -773,28 +766,71 @@
       return new Date(parts[0], parts[1] - 1, parts[2]);
     }
 
-    function formatDisplayDate(dateStr) {
+    function getScheduleCacheKey(dateStr, zipCode) {
+      return `${(zipCode || HOME_ZIP).trim()}_${dateStr}`;
+    }
+
+    /**
+     * Generates realistic day-by-day shifting Shafi'i prayer times based on solar declination
+     * for any date so even when offline, adjacent days shift by 1-3 minutes naturally.
+     */
+    function generateAstronomicalFallback(dateStr) {
+      const d = parseDateString(dateStr);
+      const startOfYear = new Date(d.getFullYear(), 0, 0);
+      const dayOfYear = Math.floor((d - startOfYear) / 86400000);
+      // Solar seasonal curve peaking around summer solstice (day ~172)
+      const seasonal = Math.sin(((dayOfYear - 80) / 365) * 2 * Math.PI);
+
+      const minsToHHMM = (totalMins) => {
+        const wrapped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+        const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+        const m = String(wrapped % 60).padStart(2, '0');
+        return `${h}:${m}`;
+      };
+
+      const fajrM = 305 - seasonal * 72;      // ~03:53 summer to ~06:17 winter
+      const sunriseM = 395 - seasonal * 65;   // ~05:30 summer to ~07:40 winter
+      const dhuhrM = 724 + Math.cos(((dayOfYear - 10) / 365) * 2 * Math.PI) * 12;
+      const asrM = 915 + seasonal * 68;       // Shafi'i standard shadow
+      const maghribM = 1075 + seasonal * 92;  // ~16:23 winter to ~20:47 summer
+      const ishaM = maghribM + 86 + Math.abs(seasonal) * 14;
+
+      return {
+        fajr: minsToHHMM(fajrM),
+        sunrise: minsToHHMM(sunriseM),
+        dhuhr: minsToHHMM(dhuhrM),
+        asr: minsToHHMM(asrM),
+        maghrib: minsToHHMM(maghribM),
+        isha: minsToHHMM(ishaM),
+        hijriText: '',
+        source: 'Offline Shafi\'i Estimate'
+      };
+    }
+
+    function formatDisplayDate(dateStr, cachedSchedule = null) {
       const d = parseDateString(dateStr);
       const dayOfWeek = d.toLocaleDateString('en-US', { weekday: 'long' });
       const gregorian = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      let hijri = '';
-      try {
-        hijri = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
-        }).format(d);
-      } catch (e1) {
+      let hijri = (cachedSchedule && cachedSchedule.hijriText) ? cachedSchedule.hijriText : '';
+      if (!hijri) {
         try {
-          hijri = new Intl.DateTimeFormat('en-u-ca-islamic', {
+          hijri = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
             day: 'numeric',
             month: 'long',
             year: 'numeric'
           }).format(d);
-        } catch (e2) {
-          hijri = 'Islamic Hijri Date';
+        } catch (e1) {
+          try {
+            hijri = new Intl.DateTimeFormat('en-u-ca-islamic', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            }).format(d);
+          } catch (e2) {
+            hijri = 'Islamic Hijri Date';
+          }
         }
       }
 
@@ -807,6 +843,13 @@
       const [h, m] = clean.split(':').map(Number);
       if (isNaN(h) || isNaN(m)) return 0;
       return h * 60 + m;
+    }
+
+    function minutesToHHMM(totalMins) {
+      const wrapped = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const m = String(wrapped % 60).padStart(2, '0');
+      return `${h}:${m}`;
     }
 
     function format12Hour(hhmm) {
@@ -822,6 +865,33 @@
     function getCurrentHHMM() {
       const now = new Date();
       return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    /**
+     * Divides the Islamic night (Maghrib to next day's Fajr) into 3 equal thirds.
+     * Returns exact boundaries in minutes from midnight (continuous past 1440) and formatted strings.
+     */
+    function getNightThirds(schedule) {
+      const maghribMins = timeToMinutes(schedule.maghrib);
+      let fajrEndMins = timeToMinutes(schedule.fajr);
+      if (fajrEndMins <= maghribMins) {
+        fajrEndMins += 1440; // Next morning's Fajr
+      }
+
+      const nightDuration = fajrEndMins - maghribMins;
+      const oneThird = nightDuration / 3;
+
+      const secondThirdStart = maghribMins + oneThird;
+      const thirdThirdStart = maghribMins + oneThird * 2;
+
+      return {
+        maghribMins,
+        secondThirdStart,
+        thirdThirdStart,
+        fajrEndMins,
+        secondThirdStartLabel: format12Hour(minutesToHHMM(secondThirdStart)),
+        secondThirdEndLabel: format12Hour(minutesToHHMM(thirdThirdStart))
+      };
     }
 
     function showToast(message, type = 'info') {
@@ -887,11 +957,12 @@
           ishraq: false,
           duha: false,
           rawatib: false,
+          awwabin: false,
           witr: false,
           extraCount: 0
         },
         siyam: {
-          ramadanStatus: 'none', // 'none' | 'completed' | 'missed'
+          ramadanStatus: 'none',
           missedPaid: false,
           nafilFasted: false,
           nafilType: 'Monday / Thursday Sunnah'
@@ -899,10 +970,6 @@
       };
     }
 
-    /**
-     * Ensures any log loaded from localStorage or Firebase has all nested keys
-     * (Firebase Realtime Database omits empty objects/falsey fields in some cases).
-     */
     function normalizeDayLog(dateStr, raw) {
       const base = createEmptyDayLog(dateStr);
       if (!raw || typeof raw !== 'object') return base;
@@ -1024,7 +1091,7 @@
       for (let i = 0; i < 12; i++) {
         code += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      return code; // 17 chars (>= 12 required by RTDB rules)
+      return code;
     }
 
     function updateSyncStatusUI(state, detail = '') {
@@ -1187,22 +1254,24 @@
     }
 
     // =========================================================================
-    // 6. ALADHAN SHAFI'I PRAYER SCHEDULE FETCHER (WITH FALLBACK)
+    // 6. DATE-SPECIFIC ALADHAN SHAFI'I PRAYER SCHEDULE FETCHER
     // =========================================================================
     async function fetchPrayerSchedule(dateStr, zipCode) {
       const cleanZip = (zipCode || HOME_ZIP).trim();
-      const cacheKey = `${dateStr}_${cleanZip}`;
-      if (appState.schedulesCache[cacheKey]) {
+      const cacheKey = getScheduleCacheKey(dateStr, cleanZip);
+
+      // Return cached live schedule if already fetched for this exact ZIP + Date
+      if (appState.schedulesCache[cacheKey] && appState.schedulesCache[cacheKey].isLive) {
         return appState.schedulesCache[cacheKey];
       }
 
       const statusBadge = document.getElementById('scheduleStatusBadge');
-      if (statusBadge) statusBadge.textContent = 'Loading Shafi\'i times...';
+      if (statusBadge) statusBadge.textContent = 'Fetching Shafi\'i times...';
 
       const [y, m, d] = dateStr.split('-');
-      const apiDate = `${d}-${m}-${y}`;
-      // method=2 (ISNA), school=0 (Shafi'i / Standard Asr)
-      const url = `https://api.aladhan.com/v1/timingsByAddress/${apiDate}?address=${encodeURIComponent(cleanZip + ', USA')}&method=2&school=0`;
+      const apiDate = `${d}-${m}-${y}`; // Aladhan requires DD-MM-YYYY
+      const queryAddr = /^\d{5}(-\d{4})?$/.test(cleanZip) ? `${cleanZip}, USA` : cleanZip;
+      const url = `https://api.aladhan.com/v1/timingsByAddress/${apiDate}?address=${encodeURIComponent(queryAddr)}&method=2&school=0`;
 
       try {
         const res = await fetch(url);
@@ -1210,13 +1279,21 @@
         const json = await res.json();
         if (json && json.code === 200 && json.data && json.data.timings) {
           const t = json.data.timings;
+          let hijriText = '';
+          if (json.data.date && json.data.date.hijri) {
+            const h = json.data.date.hijri;
+            hijriText = `${h.day} ${h.month?.en || ''} ${h.year} AH`.trim();
+          }
+
           const schedule = {
-            fajr: (t.Fajr || FALLBACK_TIMINGS.fajr).split(' ')[0],
-            sunrise: (t.Sunrise || FALLBACK_TIMINGS.sunrise).split(' ')[0],
-            dhuhr: (t.Dhuhr || FALLBACK_TIMINGS.dhuhr).split(' ')[0],
-            asr: (t.Asr || FALLBACK_TIMINGS.asr).split(' ')[0],
-            maghrib: (t.Maghrib || FALLBACK_TIMINGS.maghrib).split(' ')[0],
-            isha: (t.Isha || FALLBACK_TIMINGS.isha).split(' ')[0],
+            fajr: (t.Fajr || '05:54').split(' ')[0],
+            sunrise: (t.Sunrise || '07:24').split(' ')[0],
+            dhuhr: (t.Dhuhr || '12:03').split(' ')[0],
+            asr: (t.Asr || '14:18').split(' ')[0],
+            maghrib: (t.Maghrib || '16:41').split(' ')[0],
+            isha: (t.Isha || '18:11').split(' ')[0],
+            hijriText,
+            isLive: true,
             source: 'Aladhan Shafi\'i Live'
           };
           appState.schedulesCache[cacheKey] = schedule;
@@ -1225,18 +1302,18 @@
         }
         throw new Error('Unexpected Aladhan format');
       } catch (err) {
-        const fallback = { ...FALLBACK_TIMINGS };
+        const fallback = generateAstronomicalFallback(dateStr);
         appState.schedulesCache[cacheKey] = fallback;
         return fallback;
       }
     }
 
     // =========================================================================
-    // 7. SALAT SCORING ENGINE
+    // 7. SALAT SCORING ENGINE (INCLUDING 3-PART NIGHT ISHA RULE)
     // =========================================================================
     function calculateSinglePrayerScore(prayerId, dayLog, schedule) {
-      const safeSchedule = schedule || FALLBACK_TIMINGS;
-      const dateInfo = formatDisplayDate(dayLog.date);
+      const safeSchedule = schedule || generateAstronomicalFallback(dayLog.date);
+      const dateInfo = formatDisplayDate(dayLog.date, safeSchedule);
       const isFriday = dateInfo.isFriday || appState.forceFriday;
       const isTravel = (appState.zipCode.trim() !== HOME_ZIP);
 
@@ -1283,7 +1360,49 @@
         return { score: 10, reason: 'Masjid + Jama\'ah (10/10)' };
       }
 
-      // 7. Time-decay calculation from 9/10 at start time down toward 1/10 near next Salat
+      // 7A. SPECIAL ISHA SCORING (3 PARTS OF THE NIGHT: MAGHRIB TO FAJR)
+      if (prayerId === 'isha') {
+        const thirds = getNightThirds(safeSchedule);
+        const ishaStartMins = timeToMinutes(safeSchedule.isha);
+        let prayedMins = timeToMinutes(p.time || safeSchedule.isha);
+
+        // Handle times after midnight (00:00 up to Fajr)
+        if (prayedMins < thirds.maghribMins) {
+          prayedMins += 1440;
+        }
+
+        let baseIshaScore = 7;
+        let phaseLabel = '';
+
+        if (prayedMins >= thirds.secondThirdStart && prayedMins <= thirds.thirdThirdStart) {
+          // 2nd Third of the night: Most Afzal time for individual Isha -> 9/10
+          baseIshaScore = 9;
+          phaseLabel = '2nd 1/3 Night (Most Afzal 9/10)';
+        } else if (prayedMins < thirds.secondThirdStart) {
+          // 1st Third of the night (between Isha start and end of 1st third): 7/10 to 6/10
+          const firstSpan = Math.max(10, thirds.secondThirdStart - ishaStartMins);
+          const progress = Math.min(1, Math.max(0, (prayedMins - ishaStartMins) / firstSpan));
+          baseIshaScore = progress > 0.65 ? 6 : 7;
+          phaseLabel = `1st 1/3 Night (${baseIshaScore}/10)`;
+        } else {
+          // 3rd Third of the night (last third before Fajr): decays from 6/10 down to 1/10
+          const lastSpan = Math.max(15, thirds.fajrEndMins - thirds.thirdThirdStart);
+          const elapsedLast = Math.max(0, prayedMins - thirds.thirdThirdStart);
+          const ratio = Math.min(1, elapsedLast / lastSpan);
+          baseIshaScore = Math.max(1, Math.min(6, Math.round(6 - ratio * 5)));
+          phaseLabel = `Last 1/3 Night (${baseIshaScore}/10)`;
+        }
+
+        if (p.masjid || p.jamaah) {
+          const boosted = Math.min(9, baseIshaScore + 2);
+          const bonusSrc = p.masjid ? 'Masjid' : 'Jama\'ah';
+          return { score: boosted, reason: `${phaseLabel} + ${bonusSrc} (${boosted}/10)` };
+        }
+
+        return { score: baseIshaScore, reason: phaseLabel };
+      }
+
+      // 7B. STANDARD FARD PRAYERS (Fajr, Dhuhr, Asr, Maghrib): 9/10 at start -> 1/10 near next Salat
       const startMins = timeToMinutes(safeSchedule[prayerId]);
       let endMins = 0;
 
@@ -1295,15 +1414,9 @@
         endMins = timeToMinutes(safeSchedule.maghrib);
       } else if (prayerId === 'maghrib') {
         endMins = timeToMinutes(safeSchedule.isha);
-      } else if (prayerId === 'isha') {
-        endMins = timeToMinutes(safeSchedule.fajr) + 24 * 60;
       }
 
-      let prayedMins = timeToMinutes(p.time || safeSchedule[prayerId]);
-      if (prayerId === 'isha' && prayedMins < startMins) {
-        prayedMins += 24 * 60;
-      }
-
+      const prayedMins = timeToMinutes(p.time || safeSchedule[prayerId]);
       let baseTimeScore = 9;
       const windowDuration = Math.max(15, endMins - startMins);
 
@@ -1369,7 +1482,10 @@
     // =========================================================================
     async function renderAll() {
       const dateStr = appState.selectedDate;
-      const dateInfo = formatDisplayDate(dateStr);
+      const cacheKey = getScheduleCacheKey(dateStr, appState.zipCode);
+      const initialSchedule = appState.schedulesCache[cacheKey] || generateAstronomicalFallback(dateStr);
+
+      const dateInfo = formatDisplayDate(dateStr, initialSchedule);
       const dayLog = getDayLog(dateStr);
       const isTravel = appState.zipCode.trim() !== HOME_ZIP;
       const isFriday = dateInfo.isFriday || appState.forceFriday;
@@ -1411,15 +1527,20 @@
         jumuahCard.classList.add('hidden');
       }
 
-      // Render immediately with cached or fallback schedule first so UI is never blank
-      const cacheKey = `${dateStr}_${appState.zipCode.trim()}`;
-      const initialSchedule = appState.schedulesCache[cacheKey] || FALLBACK_TIMINGS;
+      // Render immediately with current date's fallback/cached schedule
       renderScheduleAndCards(dayLog, initialSchedule, isFriday, isTravel);
 
-      // Fetch live schedule if not yet cached, then refresh cards if updated
-      if (!appState.schedulesCache[cacheKey]) {
+      // Fetch live Aladhan schedule for this exact date if not yet live-cached
+      if (!appState.schedulesCache[cacheKey] || !appState.schedulesCache[cacheKey].isLive) {
         const liveSchedule = await fetchPrayerSchedule(dateStr, appState.zipCode);
-        renderScheduleAndCards(dayLog, liveSchedule, isFriday, isTravel);
+        // Only apply if user hasn't navigated away to another date mid-fetch
+        if (appState.selectedDate === dateStr) {
+          const updatedDateInfo = formatDisplayDate(dateStr, liveSchedule);
+          document.getElementById('hijriDateDisplay').textContent = updatedDateInfo.hijri;
+          renderScheduleAndCards(dayLog, liveSchedule, isFriday, isTravel);
+          updateCharts();
+          updateAiCoach(false);
+        }
       }
 
       renderSiyamSection(dayLog);
@@ -1473,12 +1594,14 @@
 
     function renderFardPrayers(dayLog, schedule, isFriday, isTravel) {
       const container = document.getElementById('fardPrayersContainer');
+      const nightThirds = getNightThirds(schedule);
 
       container.innerHTML = FARD_PRAYERS.map(fp => {
         const p = dayLog.prayers[fp.id];
         const scoreInfo = calculateSinglePrayerScore(fp.id, dayLog, schedule);
         const colorCls = getScoreColorClasses(scoreInfo.score);
         const isDhuhrExempt = (fp.id === 'dhuhr' && isFriday && dayLog.jumuah);
+        const isIsha = fp.id === 'isha';
 
         const isCombined = isTravel && (
           (dayLog.combineDhuhrAsr && (fp.id === 'dhuhr' || fp.id === 'asr')) ||
@@ -1497,9 +1620,15 @@
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Begins: <strong class="text-slate-700 dark:text-slate-300">${format12Hour(schedule[fp.id])}</strong>
                 </p>
+                ${isIsha ? `
+                  <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
+                    <i data-lucide="moon" class="w-3 h-3 shrink-0"></i>
+                    <span>Most Afzal (2nd 1/3 Night): ${nightThirds.secondThirdStartLabel} – ${nightThirds.secondThirdEndLabel}</span>
+                  </p>
+                ` : ''}
               </div>
 
-              <div class="px-3 py-1.5 rounded-xl border ${colorCls.bg} text-right">
+              <div class="px-3 py-1.5 rounded-xl border ${colorCls.bg} text-right shrink-0">
                 <span class="text-base font-extrabold ${colorCls.text}">${scoreInfo.score}<span class="text-xs font-semibold opacity-75">/10</span></span>
                 <span class="block text-[10px] font-medium text-slate-500 dark:text-slate-400">${scoreInfo.reason}</span>
               </div>
@@ -1701,7 +1830,7 @@
 
       const fardScores = dates.map(ds => {
         const log = getDayLog(ds);
-        const sched = appState.schedulesCache[`${ds}_${appState.zipCode.trim()}`] || FALLBACK_TIMINGS;
+        const sched = appState.schedulesCache[getScheduleCacheKey(ds, appState.zipCode)] || generateAstronomicalFallback(ds);
         return calculateDayFardTotal(log, sched);
       });
 
@@ -1823,7 +1952,7 @@
 
       dates.forEach(ds => {
         const log = getDayLog(ds);
-        const sched = appState.schedulesCache[`${ds}_${appState.zipCode.trim()}`] || FALLBACK_TIMINGS;
+        const sched = appState.schedulesCache[getScheduleCacheKey(ds, appState.zipCode)] || generateAstronomicalFallback(ds);
         totalFard += calculateDayFardTotal(log, sched);
         totalNafil += calculateDayNafilTotal(log);
 
@@ -1844,6 +1973,9 @@
       document.getElementById('aiJamaahRate').textContent = `${jamaahPct}%`;
       document.getElementById('aiNafilTotal').textContent = `${totalNafil} pts`;
 
+      const currentSched = appState.schedulesCache[getScheduleCacheKey(appState.selectedDate, appState.zipCode)] || generateAstronomicalFallback(appState.selectedDate);
+      const thirds = getNightThirds(currentSched);
+
       let strength = '';
       let focus = '';
       let sunnahTip = '';
@@ -1859,7 +1991,7 @@
       if (qadhaOrMissed > 0) {
         focus = `You recorded <strong>${qadhaOrMissed}</strong> Qadha or missed prayer(s) in the last 7 days. Set a reminder 10 minutes before Sunrise (Fajr end) and Maghrib (Asr end) so no window passes unprayed.`;
       } else if (jamaahPct < 60) {
-        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. Even praying in Jama'ah at home with family multiplies your reward 27-fold and boosts your score.`;
+        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. When praying Isha individually, aim for the <strong>2nd third of the night (${thirds.secondThirdStartLabel} – ${thirds.secondThirdEndLabel})</strong> for the highest individual virtue (9/10).`;
       } else {
         focus = `Outstanding <strong>${jamaahPct}%</strong> congregation rate! Guarding Jama'ah at the Masjid brings immense barakah to your day.`;
       }
