@@ -59,6 +59,13 @@
     .dark input[type="time"]::-webkit-calendar-picker-indicator {
       filter: invert(0.85);
     }
+    @keyframes subtlePulseGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    .live-pulse-dot {
+      animation: subtlePulseGlow 1.8s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-[#060a12] dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30">
@@ -204,9 +211,9 @@
 
           <div class="px-2 text-center min-w-[220px]">
             <div class="flex items-center justify-center gap-1.5">
-              <span id="dayOfWeekDisplay" class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Tuesday</span>
+              <span id="dayOfWeekDisplay" class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Thursday</span>
               <span class="text-slate-400">&bull;</span>
-              <span id="gregorianDateDisplay" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Dec 15, 2026</span>
+              <span id="gregorianDateDisplay" class="text-xs font-semibold text-slate-800 dark:text-slate-100">Dec 17, 2026</span>
             </div>
             <div id="hijriDateDisplay" class="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-0.5">
               Loading Hijri date...
@@ -386,12 +393,19 @@
 
       <!-- Five Daily Fard Prayers -->
       <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500"></i>
-            <span>Five Daily Fard Prayers</span>
-          </h2>
-          <label class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500"></i>
+              <span>Five Daily Fard Prayers</span>
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">Green: 7–10 Afzal</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">Amber: 4–6 Mid</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">Red: 2–3 Late &bull; Qadha 1 &bull; Missed 0</span>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none shrink-0">
             <input id="forceFridayToggle" type="checkbox" class="rounded accent-emerald-600" />
             <span>Preview Friday Mode</span>
           </label>
@@ -402,7 +416,7 @@
         </div>
       </div>
 
-      <!-- Nafil & Voluntary Prayers (Separate 5 pts per unit) -->
+      <!-- Nafil & Voluntary Prayers (Separate 5 pts per 2 rak'ah) -->
       <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -411,7 +425,7 @@
               <span>Nafil &amp; Voluntary Prayers</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Each Nafil prayer or set earns a flat <strong>5 points</strong> and is graphed separately from Fard prayers.
+              Each <strong>2-rak'ah Nafil</strong> earns a flat <strong>5 points</strong> (not 5 pts per single rak'ah) and is graphed separately from Fard prayers.
             </p>
           </div>
           <div class="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-bold self-start sm:self-auto">
@@ -427,7 +441,7 @@
           <div class="flex items-center gap-2.5">
             <i data-lucide="plus-circle" class="w-4 h-4 text-amber-500"></i>
             <label for="extraNafilCount" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Additional Nafil Prayers / Sets Completed (5 pts each):
+              Additional 2-Rak'ah Nafil Sets Completed (5 pts per 2 rak'ah, not per rak'ah):
             </label>
           </div>
           <div class="flex items-center gap-2">
@@ -467,7 +481,7 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">7-Day Nafil &amp; Voluntary Points</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Tracked separately from obligatory prayers (5 pts per unit)</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tracked separately from obligatory prayers (5 pts per 2 rak'ah)</p>
               </div>
               <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">Nafil Only</span>
             </div>
@@ -711,7 +725,11 @@
      * NoorPulse - Islamic Worship & Activity Tracker
      * - Online ISNA (method=2) & Shafi'i (school=0) prayer schedules from Aladhan Calendar API
      * - Cached per ZIP + Year-Month with a 7-day weekly refresh interval (NO offline math fallback)
+     * - Asr follows ISNA schedule with peak 9/10 sweet spot centered ~1 hr before Maghrib (Hanafi-safe window)
      * - 3-Part Islamic Night Isha scoring (2nd Third = Most Afzal 9/10 individual)
+     * - Minimum on-time Fard score = 2/10 (Qadha = 1/10, Missed = 0/10)
+     * - Real-time Green -> Amber -> Red card & top-schedule-tile coloring based on active window score
+     * - Nafil: 5 points per 2 rak'ah (not per single rak'ah)
      * - Real-time sync with Firebase Realtime Database under `noorpulse_rooms/<roomId>`
      */
 
@@ -750,7 +768,7 @@
       { id: 'tahajjud', label: 'Tahajjud', desc: 'Night vigil' },
       { id: 'ishraq', label: 'Ishraq', desc: 'Post-sunrise' },
       { id: 'duha', label: 'Duha', desc: 'Forenoon' },
-      { id: 'rawatib', label: 'Rawatib', desc: '12 Sunnah' },
+      { id: 'rawatib', label: 'Rawatib', desc: 'Sunnah set' },
       { id: 'awwabin', label: 'Awwabin', desc: 'Post-Maghrib' },
       { id: 'witr', label: 'Witr', desc: 'Night closing' }
     ];
@@ -763,6 +781,8 @@
     let activeRoomId = '';
     let isApplyingRemoteSnapshot = false;
     let syncSaveTimer = null;
+    let liveIndicatorInterval = null;
+    let lastActiveSignature = '';
 
     let appState = {
       selectedDate: getLocalDateString(new Date()),
@@ -771,8 +791,8 @@
       fidyahRate: 15,
       forceFriday: false,
       updatedAt: 0,
-      geoCache: { ...BUILTIN_ZIPS },   // Keyed by ZIP -> { lat, lon, label }
-      monthlyCache: {},                // Keyed by `${zip}_${YYYY}-${MM}` -> { fetchedAt, days: { 'YYYY-MM-DD': { fajr, sunrise, dhuhr, asr, maghrib, isha, hijriText } } }
+      geoCache: { ...BUILTIN_ZIPS },
+      monthlyCache: {},
       logs: {}
     };
 
@@ -800,6 +820,13 @@
       const d = parseDateString(dateStr);
       d.setDate(d.getDate() + 1);
       return getLocalDateString(d);
+    }
+
+    function getDayDiffFromToday(dateStr) {
+      const today = parseDateString(getLocalDateString(new Date()));
+      const target = parseDateString(dateStr);
+      const msPerDay = 24 * 60 * 60 * 1000;
+      return Math.round((target.getTime() - today.getTime()) / msPerDay);
     }
 
     function formatDisplayDate(dateStr, daySchedule = null) {
@@ -860,6 +887,42 @@
     function getCurrentHHMM() {
       const now = new Date();
       return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getNowMinutes() {
+      const now = new Date();
+      return now.getHours() * 60 + now.getMinutes();
+    }
+
+    /**
+     * Asr best target window: ~1 hour before Maghrib (75m to 45m before sunset)
+     * Keeps ISNA (Shafi'i school=0) schedule while encouraging praying past Hanafi Asr doubt.
+     */
+    function getAsrBestWindow(todaySchedule) {
+      if (!todaySchedule || !todaySchedule.asr || !todaySchedule.maghrib) return null;
+      const asrStartMins = timeToMinutes(todaySchedule.asr);
+      const maghribMins = timeToMinutes(todaySchedule.maghrib);
+      if (maghribMins <= asrStartMins) return null;
+      const span = maghribMins - asrStartMins;
+
+      let bestStartMins = Math.max(asrStartMins, maghribMins - 75);
+      let bestEndMins = Math.max(asrStartMins + Math.min(span * 0.65, 25), maghribMins - 45);
+      if (bestStartMins >= bestEndMins) {
+        bestStartMins = Math.max(asrStartMins, maghribMins - Math.max(20, Math.round(span * 0.6)));
+        bestEndMins = Math.max(bestStartMins + 5, maghribMins - Math.max(10, Math.round(span * 0.25)));
+      }
+      const peakMins = Math.min(bestEndMins, Math.max(bestStartMins, maghribMins - 60));
+
+      return {
+        asrStartMins,
+        bestStartMins,
+        bestEndMins,
+        maghribMins,
+        peakMins,
+        bestStartLabel: format12Hour(minutesToHHMM(bestStartMins)),
+        bestEndLabel: format12Hour(minutesToHHMM(bestEndMins)),
+        peakLabel: format12Hour(minutesToHHMM(peakMins))
+      };
     }
 
     /**
@@ -1259,7 +1322,6 @@
         return appState.geoCache[cleanZip];
       }
 
-      // 1. Primary: Zippopotam US ZIP lookup
       const zip5 = cleanZip.slice(0, 5);
       if (/^\d{5}$/.test(zip5)) {
         try {
@@ -1283,7 +1345,6 @@
         }
       }
 
-      // 2. Backup: Open-Meteo geocoding API
       const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanZip)}&count=1&language=en&format=json`);
       if (!geoRes.ok) throw new Error(`Unable to resolve ZIP ${cleanZip}`);
       const geoJson = await geoRes.json();
@@ -1305,10 +1366,6 @@
       return `${(zipCode || HOME_ZIP).trim()}_${year}-${String(month).padStart(2, '0')}`;
     }
 
-    /**
-     * Fetches an entire month of ISNA (method=2) + Shafi'i (school=0) prayer times from Aladhan
-     * and caches it for 7 days (weekly update cycle). Never computes offline math estimates.
-     */
     async function ensureMonthlyIsnaSchedule(zipCode, year, month, forceRefresh = false) {
       const cleanZip = (zipCode || HOME_ZIP).trim();
       const cacheKey = getMonthCacheKey(cleanZip, year, month);
@@ -1336,7 +1393,6 @@
         const timings = entry.timings;
         if (!greg || !timings) return;
 
-        // Gregorian date from Aladhan is DD-MM-YYYY
         const parts = greg.date.split('-');
         if (parts.length !== 3) return;
         const isoDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
@@ -1380,10 +1436,8 @@
       const nextDateStr = getNextDateString(dateStr);
       const [ny, nm] = nextDateStr.split('-').map(Number);
 
-      // Fetch primary month (weekly cached)
       await ensureMonthlyIsnaSchedule(zipCode, y, m, forceRefresh);
 
-      // If next day crosses into next month, ensure next month is also cached so next-day Fajr is exact
       if (ny !== y || nm !== m) {
         await ensureMonthlyIsnaSchedule(zipCode, ny, nm, forceRefresh);
       }
@@ -1395,18 +1449,98 @@
     }
 
     // =========================================================================
-    // 7. SALAT SCORING ENGINE (INCLUDING 3-PART NIGHT ISHA RULE)
+    // 7. SALAT SCORING ENGINE & LIVE WINDOW GRADING
+    //    - Minimum on-time Fard score = 2/10 (Qadha = 1/10, Missed = 0/10)
+    //    - Asr follows ISNA schedule, sweet spot 9/10 centered ~1 hr pre-Maghrib
+    //    - Isha uses 3 equal parts of the night (2nd 1/3 = most afzal 9/10)
     // =========================================================================
+    function computeTimeBasedScore(prayerId, rawTimeHHMM, todaySchedule, tomorrowSchedule = null) {
+      if (!todaySchedule || !todaySchedule[prayerId]) {
+        return { score: 9, label: 'Awaiting ISNA Schedule', pastWindow: false };
+      }
+
+      const rawMins = timeToMinutes(rawTimeHHMM || todaySchedule[prayerId]);
+
+      // A. ISHA (3 parts of the night: Maghrib -> next Fajr)
+      if (prayerId === 'isha') {
+        const thirds = getNightThirds(todaySchedule, tomorrowSchedule);
+        if (!thirds) return { score: 9, label: 'Time-based (9/10)', pastWindow: false };
+        const ishaStartMins = timeToMinutes(todaySchedule.isha);
+        let adjustedMins = rawMins;
+        if (adjustedMins < thirds.maghribMins) {
+          adjustedMins += 1440;
+        }
+
+        if (adjustedMins >= thirds.secondThirdStart && adjustedMins <= thirds.thirdThirdStart) {
+          return { score: 9, label: '2nd 1/3 Night (Afzal 9/10)', pastWindow: false };
+        } else if (adjustedMins < thirds.secondThirdStart) {
+          const firstSpan = Math.max(10, thirds.secondThirdStart - ishaStartMins);
+          const progress = Math.min(1, Math.max(0, (adjustedMins - ishaStartMins) / firstSpan));
+          const s = progress > 0.65 ? 6 : 7;
+          return { score: s, label: `1st 1/3 Night (${s}/10)`, pastWindow: false };
+        } else if (adjustedMins <= thirds.fajrEndMins) {
+          const lastSpan = Math.max(15, thirds.fajrEndMins - thirds.thirdThirdStart);
+          const elapsedLast = Math.max(0, adjustedMins - thirds.thirdThirdStart);
+          const ratio = Math.min(1, elapsedLast / lastSpan);
+          const s = Math.max(2, Math.min(6, Math.round(6 - ratio * 4)));
+          return { score: s, label: `Last 1/3 Night (${s}/10)`, pastWindow: false };
+        } else {
+          return { score: 2, label: 'End of Night (2/10 min)', pastWindow: true };
+        }
+      }
+
+      // B. ASR (ISNA schedule; peak 9/10 around ~1 hr before Maghrib to avoid Hanafi doubt)
+      if (prayerId === 'asr') {
+        const win = getAsrBestWindow(todaySchedule);
+        if (!win) return { score: 9, label: 'Time-based (9/10)', pastWindow: false };
+
+        if (rawMins < win.bestStartMins) {
+          if (rawMins >= win.bestStartMins - 15) {
+            return { score: 8, label: 'Near Target (~1h pre-Maghrib)', pastWindow: false };
+          }
+          return { score: 6, label: 'Early ISNA (Hanafi caution)', pastWindow: false };
+        } else if (rawMins <= win.bestEndMins) {
+          return { score: 9, label: 'Best Asr (~1h pre-Maghrib)', pastWindow: false };
+        } else if (rawMins <= win.maghribMins) {
+          const lateSpan = Math.max(10, win.maghribMins - win.bestEndMins);
+          const elapsed = Math.max(0, rawMins - win.bestEndMins);
+          const ratio = Math.min(1, elapsed / lateSpan);
+          const s = Math.max(2, Math.min(8, Math.round(8 - ratio * 6)));
+          return { score: s, label: s <= 3 ? `Urgent pre-Maghrib (${s}/10)` : `After Peak (${s}/10)`, pastWindow: false };
+        } else {
+          return { score: 2, label: 'Past Maghrib? Use Qadha', pastWindow: true };
+        }
+      }
+
+      // C. FAJR, DHUHR, MAGHRIB (9/10 at start -> min 2/10 right before next prayer)
+      const startMins = timeToMinutes(todaySchedule[prayerId]);
+      let endMins = 0;
+      if (prayerId === 'fajr') endMins = timeToMinutes(todaySchedule.sunrise);
+      else if (prayerId === 'dhuhr') endMins = timeToMinutes(todaySchedule.asr);
+      else if (prayerId === 'maghrib') endMins = timeToMinutes(todaySchedule.isha);
+
+      const windowDuration = Math.max(15, endMins - startMins);
+      if (rawMins <= startMins + 5) {
+        return { score: 9, label: 'Early Afzal (9/10)', pastWindow: false };
+      } else if (rawMins <= endMins) {
+        const elapsed = rawMins - startMins;
+        const ratio = Math.min(1, Math.max(0, elapsed / windowDuration));
+        const s = Math.max(2, Math.min(9, Math.round(9 - ratio * 7)));
+        return { score: s, label: s <= 3 ? `Late Window (${s}/10)` : `On Time (${s}/10)`, pastWindow: false };
+      } else {
+        return { score: 2, label: 'Past Window? Use Qadha', pastWindow: true };
+      }
+    }
+
     function calculateSinglePrayerScore(prayerId, dayLog, todaySchedule, tomorrowSchedule = null) {
       const dateInfo = formatDisplayDate(dayLog.date, todaySchedule);
       const isFriday = dateInfo.isFriday || appState.forceFriday;
       const isTravel = (appState.zipCode.trim() !== HOME_ZIP);
 
-      // 1. Friday Jumu'ah rule: if Friday and Jumu'ah checked, Dhuhr is 10/10
       if (prayerId === 'dhuhr' && isFriday && dayLog.jumuah) {
         return {
           score: 10,
-          reason: 'Jumu\'ah Completed (10/10)',
+          reason: "Jumu'ah Completed (10/10)",
           isExemptByJumuah: true
         };
       }
@@ -1414,120 +1548,93 @@
       const p = dayLog.prayers[prayerId];
       if (!p) return { score: 0, reason: 'Pending' };
 
-      // 2. Missed -> 0/10
       if (p.missed) {
         return { score: 0, reason: 'Missed (0/10)' };
       }
 
-      // 3. Qadha -> flat 1/10 without requiring time entry
       if (p.qadha) {
         return { score: 1, reason: 'Qadha Makeup (1/10)' };
       }
 
-      // 4. Not prayed yet -> 0/10
       if (!p.prayed) {
         return { score: 0, reason: 'Pending' };
       }
 
-      // 5. Travel Mode Combine rule (only when ZIP !== 53719)
       const isCombinedDhuhrAsr = isTravel && dayLog.combineDhuhrAsr && (prayerId === 'dhuhr' || prayerId === 'asr');
       const isCombinedMaghribIsha = isTravel && dayLog.combineMaghribIsha && (prayerId === 'maghrib' || prayerId === 'isha');
 
       if (isCombinedDhuhrAsr || isCombinedMaghribIsha) {
         if (p.masjid || p.jamaah) {
-          return { score: 10, reason: 'Travel Combined + Masjid/Jama\'ah (10/10)' };
+          return { score: 10, reason: "Travel Combined + Masjid/Jama'ah (10/10)" };
         }
         return { score: 5, reason: 'Travel Combined Flat (5/10)' };
       }
 
-      // 6. Masjid AND Jama'ah -> Full 10/10
       if (p.masjid && p.jamaah) {
-        return { score: 10, reason: 'Masjid + Jama\'ah (10/10)' };
+        return { score: 10, reason: "Masjid + Jama'ah (10/10)" };
       }
 
-      // If online schedule hasn't loaded yet, default to 9/10 until timings arrive
+      const timed = computeTimeBasedScore(prayerId, p.time || todaySchedule?.[prayerId], todaySchedule, tomorrowSchedule);
+
+      if (p.masjid || p.jamaah) {
+        const bonusScore = Math.min(9, timed.score + 2);
+        const bonusSrc = p.masjid ? 'Masjid' : "Jama'ah";
+        return { score: bonusScore, reason: `${timed.label} + ${bonusSrc} (${bonusScore}/10)` };
+      }
+
+      return { score: timed.score, reason: timed.label };
+    }
+
+    /**
+     * Determines whether a prayer window is currently ACTIVE, PASSED, or UPCOMING relative to wall clock.
+     */
+    function getLivePrayerWindowState(prayerId, dateStr, todaySchedule, tomorrowSchedule = null) {
       if (!todaySchedule || !todaySchedule[prayerId]) {
-        return { score: 9, reason: 'Awaiting ISNA Schedule' };
+        return { status: 'other_day', liveScore: null, liveReason: '', progressPct: 0 };
       }
 
-      // 7A. SPECIAL ISHA SCORING (3 PARTS OF THE NIGHT: MAGHRIB TO NEXT FAJR)
-      if (prayerId === 'isha') {
+      const dayDiff = getDayDiffFromToday(dateStr);
+      const nowMins = getNowMinutes();
+
+      // Handle viewing yesterday right after midnight while Isha is still active
+      if (dayDiff === -1 && prayerId === 'isha') {
         const thirds = getNightThirds(todaySchedule, tomorrowSchedule);
-        const ishaStartMins = timeToMinutes(todaySchedule.isha);
-        let prayedMins = timeToMinutes(p.time || todaySchedule.isha);
-
-        if (prayedMins < thirds.maghribMins) {
-          prayedMins += 1440;
+        const adjustedNow = nowMins + 1440;
+        if (thirds && adjustedNow < thirds.fajrEndMins) {
+          const ishaStart = timeToMinutes(todaySchedule.isha);
+          const span = Math.max(15, thirds.fajrEndMins - ishaStart);
+          const progressPct = Math.min(100, Math.max(0, ((adjustedNow - ishaStart) / span) * 100));
+          const live = computeTimeBasedScore('isha', minutesToHHMM(nowMins), todaySchedule, tomorrowSchedule);
+          return { status: 'active', liveScore: live.score, liveReason: live.label, progressPct };
         }
-
-        let baseIshaScore = 7;
-        let phaseLabel = '';
-
-        if (prayedMins >= thirds.secondThirdStart && prayedMins <= thirds.thirdThirdStart) {
-          // 2nd Third of the night: Most Afzal time for individual Isha -> 9/10
-          baseIshaScore = 9;
-          phaseLabel = '2nd 1/3 Night (Most Afzal 9/10)';
-        } else if (prayedMins < thirds.secondThirdStart) {
-          // 1st Third of the night: 7/10 to 6/10
-          const firstSpan = Math.max(10, thirds.secondThirdStart - ishaStartMins);
-          const progress = Math.min(1, Math.max(0, (prayedMins - ishaStartMins) / firstSpan));
-          baseIshaScore = progress > 0.65 ? 6 : 7;
-          phaseLabel = `1st 1/3 Night (${baseIshaScore}/10)`;
-        } else {
-          // 3rd Third of the night (last third before Fajr): decays from 6/10 down to 1/10
-          const lastSpan = Math.max(15, thirds.fajrEndMins - thirds.thirdThirdStart);
-          const elapsedLast = Math.max(0, prayedMins - thirds.thirdThirdStart);
-          const ratio = Math.min(1, elapsedLast / lastSpan);
-          baseIshaScore = Math.max(1, Math.min(6, Math.round(6 - ratio * 5)));
-          phaseLabel = `Last 1/3 Night (${baseIshaScore}/10)`;
-        }
-
-        if (p.masjid || p.jamaah) {
-          const boosted = Math.min(9, baseIshaScore + 2);
-          const bonusSrc = p.masjid ? 'Masjid' : 'Jama\'ah';
-          return { score: boosted, reason: `${phaseLabel} + ${bonusSrc} (${boosted}/10)` };
-        }
-
-        return { score: baseIshaScore, reason: phaseLabel };
       }
 
-      // 7B. STANDARD FARD PRAYERS (Fajr, Dhuhr, Asr, Maghrib): 9/10 at start -> 1/10 near next Salat
+      if (dayDiff !== 0) {
+        return { status: 'other_day', liveScore: null, liveReason: '', progressPct: 0 };
+      }
+
       const startMins = timeToMinutes(todaySchedule[prayerId]);
       let endMins = 0;
 
-      if (prayerId === 'fajr') {
-        endMins = timeToMinutes(todaySchedule.sunrise);
-      } else if (prayerId === 'dhuhr') {
-        endMins = timeToMinutes(todaySchedule.asr);
-      } else if (prayerId === 'asr') {
-        endMins = timeToMinutes(todaySchedule.maghrib);
-      } else if (prayerId === 'maghrib') {
-        endMins = timeToMinutes(todaySchedule.isha);
+      if (prayerId === 'fajr') endMins = timeToMinutes(todaySchedule.sunrise);
+      else if (prayerId === 'dhuhr') endMins = timeToMinutes(todaySchedule.asr);
+      else if (prayerId === 'asr') endMins = timeToMinutes(todaySchedule.maghrib);
+      else if (prayerId === 'maghrib') endMins = timeToMinutes(todaySchedule.isha);
+      else if (prayerId === 'isha') {
+        const thirds = getNightThirds(todaySchedule, tomorrowSchedule);
+        endMins = thirds ? thirds.fajrEndMins : (startMins + 480);
       }
 
-      const prayedMins = timeToMinutes(p.time || todaySchedule[prayerId]);
-      let baseTimeScore = 9;
-      const windowDuration = Math.max(15, endMins - startMins);
-
-      if (prayedMins <= startMins + 5) {
-        baseTimeScore = 9;
-      } else if (prayedMins >= endMins) {
-        baseTimeScore = 1;
+      if (nowMins >= startMins && nowMins < endMins) {
+        const span = Math.max(15, endMins - startMins);
+        const progressPct = Math.min(100, Math.max(0, ((nowMins - startMins) / span) * 100));
+        const live = computeTimeBasedScore(prayerId, minutesToHHMM(nowMins), todaySchedule, tomorrowSchedule);
+        return { status: 'active', liveScore: live.score, liveReason: live.label, progressPct };
+      } else if (nowMins >= endMins) {
+        return { status: 'passed', liveScore: null, liveReason: 'Window Passed', progressPct: 100 };
       } else {
-        const elapsed = prayedMins - startMins;
-        const ratio = Math.min(1, Math.max(0, elapsed / windowDuration));
-        baseTimeScore = Math.round(9 - ratio * 8);
-        baseTimeScore = Math.max(1, Math.min(9, baseTimeScore));
+        return { status: 'upcoming', liveScore: null, liveReason: 'Upcoming', progressPct: 0 };
       }
-
-      // 8. Only Masjid OR Only Jama'ah -> +2 extra points capped at 9/10
-      if (p.masjid || p.jamaah) {
-        const bonusScore = Math.min(9, baseTimeScore + 2);
-        const label = p.masjid ? 'Masjid Solo (+2, cap 9)' : 'Jama\'ah at Home (+2, cap 9)';
-        return { score: bonusScore, reason: label };
-      }
-
-      return { score: baseTimeScore, reason: `Time-based (${baseTimeScore}/10)` };
     }
 
     function calculateDayFardTotal(dayLog, todaySchedule, tomorrowSchedule = null) {
@@ -1544,26 +1651,113 @@
         if (dayLog.nafil[nt.id]) count++;
       });
       count += Math.max(0, Number(dayLog.nafil.extraCount) || 0);
-      return count * 5;
+      return count * 5; // 5 points per 2-rak'ah Nafil set
     }
 
-    function getScoreColorClasses(score) {
-      if (score >= 7) {
+    /**
+     * Mutually exclusive Tailwind class palettes so dark:bg-slate-900 NEVER overrides Green/Amber/Red tints.
+     */
+    function getTonePalette(tone) {
+      if (tone === 'green') {
         return {
-          text: 'text-emerald-600 dark:text-emerald-400',
-          bg: 'bg-emerald-500/15 border-emerald-500/30'
-        };
-      } else if (score >= 4) {
-        return {
-          text: 'text-amber-600 dark:text-amber-400',
-          bg: 'bg-amber-500/15 border-amber-500/30'
-        };
-      } else {
-        return {
-          text: 'text-rose-600 dark:text-rose-400',
-          bg: 'bg-rose-500/15 border-rose-500/30'
+          card: 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-500/70 dark:border-emerald-500/60',
+          activeRing: 'ring-2 ring-emerald-500/50 shadow-lg shadow-emerald-500/15',
+          badgeBg: 'bg-emerald-500/15 border-emerald-500/40',
+          scoreText: 'text-emerald-700 dark:text-emerald-300',
+          pill: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40',
+          dot: 'bg-emerald-500',
+          barFill: 'bg-emerald-500',
+          tile: 'bg-emerald-50/90 dark:bg-emerald-950/45 border-emerald-500/70 ring-1 ring-emerald-500/40',
+          tileLabel: 'text-emerald-700 dark:text-emerald-300'
         };
       }
+      if (tone === 'amber') {
+        return {
+          card: 'bg-amber-50/90 dark:bg-amber-950/35 border-amber-500/70 dark:border-amber-500/60',
+          activeRing: 'ring-2 ring-amber-500/50 shadow-lg shadow-amber-500/15',
+          badgeBg: 'bg-amber-500/15 border-amber-500/40',
+          scoreText: 'text-amber-700 dark:text-amber-300',
+          pill: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40',
+          dot: 'bg-amber-500',
+          barFill: 'bg-amber-500',
+          tile: 'bg-amber-50/90 dark:bg-amber-950/45 border-amber-500/70 ring-1 ring-amber-500/40',
+          tileLabel: 'text-amber-700 dark:text-amber-300'
+        };
+      }
+      if (tone === 'red') {
+        return {
+          card: 'bg-rose-50/90 dark:bg-rose-950/35 border-rose-500/70 dark:border-rose-500/60',
+          activeRing: 'ring-2 ring-rose-500/50 shadow-lg shadow-rose-500/15',
+          badgeBg: 'bg-rose-500/15 border-rose-500/40',
+          scoreText: 'text-rose-700 dark:text-rose-300',
+          pill: 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-500/40',
+          dot: 'bg-rose-500',
+          barFill: 'bg-rose-500',
+          tile: 'bg-rose-50/90 dark:bg-rose-950/45 border-rose-500/70 ring-1 ring-rose-500/40',
+          tileLabel: 'text-rose-700 dark:text-rose-300'
+        };
+      }
+      // neutral
+      return {
+        card: 'bg-white dark:bg-slate-900/90 border-slate-200 dark:border-slate-800',
+        activeRing: '',
+        badgeBg: 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700',
+        scoreText: 'text-slate-600 dark:text-slate-300',
+        pill: 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300/60 dark:border-slate-700',
+        dot: 'bg-slate-400',
+        barFill: 'bg-slate-400',
+        tile: 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80',
+        tileLabel: 'text-emerald-600 dark:text-emerald-400'
+      };
+    }
+
+    function scoreToTone(score) {
+      if (score >= 7) return 'green';
+      if (score >= 4) return 'amber';
+      return 'red';
+    }
+
+    function resolveCardVisualTone(prayerId, dayLog, todaySchedule, tomorrowSchedule, isFriday) {
+      const p = dayLog.prayers[prayerId];
+      const isDhuhrExempt = (prayerId === 'dhuhr' && isFriday && dayLog.jumuah);
+      const isLogged = isDhuhrExempt || (p && (p.prayed || p.qadha || p.missed));
+      const winState = getLivePrayerWindowState(prayerId, dayLog.date, todaySchedule, tomorrowSchedule);
+
+      if (isLogged) {
+        const s = calculateSinglePrayerScore(prayerId, dayLog, todaySchedule, tomorrowSchedule).score;
+        return {
+          tone: scoreToTone(s),
+          isActivePulse: false,
+          isLogged: true,
+          winState
+        };
+      }
+
+      if (winState.status === 'active' && winState.liveScore !== null) {
+        return {
+          tone: scoreToTone(winState.liveScore),
+          isActivePulse: true,
+          isLogged: false,
+          winState
+        };
+      }
+
+      if (winState.status === 'passed') {
+        return {
+          tone: 'red',
+          isActivePulse: false,
+          isLogged: false,
+          isPassedUnlogged: true,
+          winState
+        };
+      }
+
+      return {
+        tone: 'neutral',
+        isActivePulse: false,
+        isLogged: false,
+        winState
+      };
     }
 
     // =========================================================================
@@ -1580,7 +1774,6 @@
       const isTravel = appState.zipCode.trim() !== HOME_ZIP;
       const isFriday = dateInfo.isFriday || appState.forceFriday;
 
-      // Header Date & Location
       document.getElementById('dayOfWeekDisplay').textContent = dateInfo.dayOfWeek;
       document.getElementById('gregorianDateDisplay').textContent = dateInfo.gregorian;
       document.getElementById('hijriDateDisplay').textContent = dateInfo.hijri;
@@ -1618,10 +1811,8 @@
         jumuahCard.classList.add('hidden');
       }
 
-      // Render immediately with weekly-cached online schedule (or loading state if not yet fetched)
       renderScheduleAndCards(dayLog, cachedToday, cachedTomorrow, isFriday, isTravel, !cachedToday ? 'loading' : 'ready');
 
-      // Fetch online ISNA + Shafi'i schedule if not cached within the 7-day weekly window
       if (!cachedToday || !cachedTomorrow || forceScheduleRefresh) {
         try {
           const { today, tomorrow } = await loadOnlineScheduleForDate(dateStr, appState.zipCode, forceScheduleRefresh);
@@ -1682,27 +1873,48 @@
       }
 
       const scheduleItems = [
-        { label: 'Fajr', time: todaySchedule?.fajr, icon: 'sunrise' },
-        { label: 'Sunrise', time: todaySchedule?.sunrise, icon: 'sun', muted: true },
-        { label: isFriday ? 'Dhuhr / Jumu\'ah' : 'Dhuhr', time: todaySchedule?.dhuhr, icon: 'sun' },
-        { label: 'Asr (Shafi\'i)', time: todaySchedule?.asr, icon: 'cloud-sun' },
-        { label: 'Maghrib', time: todaySchedule?.maghrib, icon: 'sunset' },
-        { label: 'Isha', time: todaySchedule?.isha, icon: 'moon' }
+        { id: 'fajr', label: 'Fajr', time: todaySchedule?.fajr, icon: 'sunrise' },
+        { id: 'sunrise', label: 'Sunrise', time: todaySchedule?.sunrise, icon: 'sun', muted: true },
+        { id: 'dhuhr', label: isFriday ? "Dhuhr / Jumu'ah" : 'Dhuhr', time: todaySchedule?.dhuhr, icon: 'sun' },
+        { id: 'asr', label: "Asr (ISNA)", time: todaySchedule?.asr, icon: 'cloud-sun' },
+        { id: 'maghrib', label: 'Maghrib', time: todaySchedule?.maghrib, icon: 'sunset' },
+        { id: 'isha', label: 'Isha', time: todaySchedule?.isha, icon: 'moon' }
       ];
 
-      document.getElementById('scheduleGrid').innerHTML = scheduleItems.map(item => `
-        <div class="px-3 py-2.5 rounded-xl border ${item.muted ? 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800' : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80'} flex items-center justify-between">
-          <div>
-            <span class="text-[11px] font-semibold uppercase tracking-wider ${item.muted ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'} block">
-              ${item.label}
-            </span>
-            <span class="text-sm font-bold ${item.muted ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}">
-              ${format12Hour(item.time)}
-            </span>
+      document.getElementById('scheduleGrid').innerHTML = scheduleItems.map(item => {
+        if (item.muted) {
+          return `
+            <div class="px-3 py-2.5 rounded-xl border bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">${item.label}</span>
+                <span class="text-sm font-bold text-slate-500 dark:text-slate-400">${format12Hour(item.time)}</span>
+              </div>
+              <i data-lucide="${item.icon}" class="w-4 h-4 text-slate-400"></i>
+            </div>
+          `;
+        }
+
+        const visual = resolveCardVisualTone(item.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
+        const isLiveTile = visual.isActivePulse;
+        const tileTone = isLiveTile ? visual.tone : (visual.isLogged ? visual.tone : 'neutral');
+        const palette = getTonePalette(tileTone);
+        const miniTag = isLiveTile
+          ? `<span data-tile-tag="${item.id}" class="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full border ${palette.pill} mt-0.5"><span class="w-1.5 h-1.5 rounded-full ${palette.dot} live-pulse-dot"></span>Live ${visual.winState.liveScore}/10</span>`
+          : (visual.isLogged
+              ? `<span data-tile-tag="${item.id}" class="inline-block text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full border ${palette.pill} mt-0.5">Done ${calculateSinglePrayerScore(item.id, dayLog, todaySchedule, tomorrowSchedule).score}/10</span>`
+              : `<span data-tile-tag="${item.id}" class="hidden"></span>`);
+
+        return `
+          <div data-tile="${item.id}" class="px-3 py-2.5 rounded-xl border transition-all duration-300 ${palette.tile} flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-semibold uppercase tracking-wider ${palette.tileLabel} block truncate">${item.label}</span>
+              <span class="text-sm font-bold text-slate-900 dark:text-white block">${format12Hour(item.time)}</span>
+              ${miniTag}
+            </div>
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${palette.tileLabel}"></i>
           </div>
-          <i data-lucide="${item.icon}" class="w-4 h-4 ${item.muted ? 'text-slate-400' : 'text-emerald-500'}"></i>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       renderFardPrayers(dayLog, todaySchedule, tomorrowSchedule, isFriday, isTravel);
       renderNafilSection(dayLog);
@@ -1721,52 +1933,87 @@
     function renderFardPrayers(dayLog, todaySchedule, tomorrowSchedule, isFriday, isTravel) {
       const container = document.getElementById('fardPrayersContainer');
       const nightThirds = getNightThirds(todaySchedule, tomorrowSchedule);
+      const asrWin = getAsrBestWindow(todaySchedule);
+
+      lastActiveSignature = FARD_PRAYERS.map(fp => {
+        const v = resolveCardVisualTone(fp.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
+        return `${fp.id}:${v.isActivePulse ? 'A' : (v.isPassedUnlogged ? 'P' : (v.isLogged ? 'L' : 'U'))}`;
+      }).join('|');
 
       container.innerHTML = FARD_PRAYERS.map(fp => {
         const p = dayLog.prayers[fp.id];
         const scoreInfo = calculateSinglePrayerScore(fp.id, dayLog, todaySchedule, tomorrowSchedule);
-        const colorCls = getScoreColorClasses(scoreInfo.score);
+        const visual = resolveCardVisualTone(fp.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
+        const palette = getTonePalette(visual.tone);
         const isDhuhrExempt = (fp.id === 'dhuhr' && isFriday && dayLog.jumuah);
         const isIsha = fp.id === 'isha';
+        const isAsr = fp.id === 'asr';
 
         const isCombined = isTravel && (
           (dayLog.combineDhuhrAsr && (fp.id === 'dhuhr' || fp.id === 'asr')) ||
           (dayLog.combineMaghribIsha && (fp.id === 'maghrib' || fp.id === 'isha'))
         );
 
+        const displayScore = visual.isActivePulse ? visual.winState.liveScore : scoreInfo.score;
+        const displaySubtext = visual.isActivePulse
+          ? visual.winState.liveReason
+          : (visual.isPassedUnlogged ? 'Window Passed — Log Qadha/Missed' : scoreInfo.reason);
+
+        const cardBorderTone = visual.isActivePulse ? `${palette.card} ${palette.activeRing}` : palette.card;
+
         return `
-          <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 sm:p-5 border ${isDhuhrExempt ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-slate-200 dark:border-slate-800'} shadow-sm flex flex-col justify-between space-y-4 transition">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <h3 class="text-base font-bold text-slate-900 dark:text-white">${fp.name}</h3>
-                  <span class="font-arabic text-base text-slate-400">${fp.arabic}</span>
-                  ${isCombined ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500">Combined</span>` : ''}
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Begins: <strong class="text-slate-700 dark:text-slate-300">${format12Hour(todaySchedule?.[fp.id])}</strong>
-                </p>
-                ${isIsha && nightThirds ? `
-                  <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
-                    <i data-lucide="moon" class="w-3 h-3 shrink-0"></i>
-                    <span>Most Afzal (2nd 1/3 Night): ${nightThirds.secondThirdStartLabel} – ${nightThirds.secondThirdEndLabel}</span>
+          <div data-card="${fp.id}" class="glass-card rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${cardBorderTone} shadow-sm flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">${fp.name}</h3>
+                    <span class="font-arabic text-base text-slate-400">${fp.arabic}</span>
+                    ${isCombined ? `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">Combined</span>` : ''}
+                    ${visual.isActivePulse ? `
+                      <span data-live-badge="${fp.id}" class="inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${palette.pill}">
+                        <span class="w-1.5 h-1.5 rounded-full ${palette.dot} live-pulse-dot"></span>
+                        Active Now
+                      </span>
+                    ` : ''}
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Begins: <strong class="text-slate-700 dark:text-slate-200">${format12Hour(todaySchedule?.[fp.id])}</strong>
                   </p>
-                ` : ''}
+                  ${isAsr && asrWin ? `
+                    <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mt-1 flex items-center gap-1">
+                      <i data-lucide="clock" class="w-3 h-3 shrink-0"></i>
+                      <span>Best (~1h pre-Maghrib): ${asrWin.bestStartLabel} – ${asrWin.bestEndLabel} (peak ${asrWin.peakLabel})</span>
+                    </p>
+                  ` : ''}
+                  ${isIsha && nightThirds ? `
+                    <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-1 flex items-center gap-1">
+                      <i data-lucide="moon" class="w-3 h-3 shrink-0"></i>
+                      <span>Most Afzal (2nd 1/3 Night): ${nightThirds.secondThirdStartLabel} – ${nightThirds.secondThirdEndLabel}</span>
+                    </p>
+                  ` : ''}
+                </div>
+
+                <div data-score-box="${fp.id}" class="px-3 py-1.5 rounded-xl border ${palette.badgeBg} text-right shrink-0 transition-colors duration-300">
+                  <span data-score-val="${fp.id}" class="text-base font-extrabold ${palette.scoreText}">${displayScore}<span class="text-xs font-semibold opacity-75">/10</span></span>
+                  <span data-score-label="${fp.id}" class="block text-[10px] font-medium text-slate-600 dark:text-slate-300 max-w-[130px] leading-tight mt-0.5">${displaySubtext}</span>
+                </div>
               </div>
 
-              <div class="px-3 py-1.5 rounded-xl border ${colorCls.bg} text-right shrink-0">
-                <span class="text-base font-extrabold ${colorCls.text}">${scoreInfo.score}<span class="text-xs font-semibold opacity-75">/10</span></span>
-                <span class="block text-[10px] font-medium text-slate-500 dark:text-slate-400">${scoreInfo.reason}</span>
-              </div>
+              ${visual.isActivePulse ? `
+                <div class="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden" title="Live time window progress">
+                  <div data-live-bar="${fp.id}" class="h-full rounded-full transition-all duration-500 ${palette.barFill}" style="width: ${Math.max(4, Math.round(visual.winState.progressPct))}%"></div>
+                </div>
+              ` : ''}
             </div>
 
             ${isDhuhrExempt ? `
-              <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2.5">
+              <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2.5">
                 <i data-lucide="check-circle" class="w-4 h-4 shrink-0 text-emerald-500"></i>
                 <span>Dhuhr is waived because <strong>Prayed Jumu'ah</strong> is checked above (10/10 points awarded).</span>
               </div>
             ` : `
-              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+              <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/70">
                 <label class="flex items-center gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
@@ -1792,31 +2039,31 @@
                     />
                   </div>
                 ` : `
-                  <span class="text-[11px] text-slate-400 italic">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 italic">
                     ${p.qadha ? 'Qadha (no time needed)' : p.missed ? 'Missed' : 'Check to log time'}
                   </span>
                 `}
               </div>
 
               <div class="grid grid-cols-2 gap-2 pt-1">
-                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer select-none text-xs ${p.qadha || p.missed ? 'opacity-40 pointer-events-none' : ''}">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 hover:bg-white dark:hover:bg-slate-800/70 cursor-pointer select-none text-xs ${p.qadha || p.missed ? 'opacity-40 pointer-events-none' : ''}">
                   <input type="checkbox" data-prayer="${fp.id}" data-field="masjid" ${p.masjid ? 'checked' : ''} class="prayer-checkbox rounded accent-emerald-600" />
-                  <span class="font-medium text-slate-700 dark:text-slate-300">Masjid</span>
+                  <span class="font-medium text-slate-700 dark:text-slate-200">Masjid</span>
                 </label>
 
-                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer select-none text-xs ${p.qadha || p.missed ? 'opacity-40 pointer-events-none' : ''}">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 hover:bg-white dark:hover:bg-slate-800/70 cursor-pointer select-none text-xs ${p.qadha || p.missed ? 'opacity-40 pointer-events-none' : ''}">
                   <input type="checkbox" data-prayer="${fp.id}" data-field="jamaah" ${p.jamaah ? 'checked' : ''} class="prayer-checkbox rounded accent-emerald-600" />
-                  <span class="font-medium text-slate-700 dark:text-slate-300">Jama'ah</span>
+                  <span class="font-medium text-slate-700 dark:text-slate-200">Jama'ah</span>
                 </label>
 
-                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-amber-500/5 cursor-pointer select-none text-xs">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 hover:bg-amber-500/10 cursor-pointer select-none text-xs">
                   <input type="checkbox" data-prayer="${fp.id}" data-field="qadha" ${p.qadha ? 'checked' : ''} class="prayer-checkbox rounded accent-amber-500" />
-                  <span class="font-medium text-amber-600 dark:text-amber-400">Qadha (1 pt)</span>
+                  <span class="font-medium text-amber-700 dark:text-amber-300">Qadha (1 pt)</span>
                 </label>
 
-                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-rose-500/5 cursor-pointer select-none text-xs">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/60 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 hover:bg-rose-500/10 cursor-pointer select-none text-xs">
                   <input type="checkbox" data-prayer="${fp.id}" data-field="missed" ${p.missed ? 'checked' : ''} class="prayer-checkbox rounded accent-rose-600" />
-                  <span class="font-medium text-rose-600 dark:text-rose-400">Missed (0 pt)</span>
+                  <span class="font-medium text-rose-700 dark:text-rose-300">Missed (0 pt)</span>
                 </label>
               </div>
             `}
@@ -1825,16 +2072,94 @@
       }).join('');
     }
 
+    /**
+     * Lightweight live color refresh every 30s without touching input focus.
+     */
+    function refreshLiveColorsOnly() {
+      const dateStr = appState.selectedDate;
+      const dayDiff = getDayDiffFromToday(dateStr);
+      if (dayDiff !== 0 && dayDiff !== -1) return;
+
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT')) return;
+
+      const todaySchedule = getCachedDaySchedule(dateStr, appState.zipCode);
+      if (!todaySchedule) return;
+      const tomorrowSchedule = getCachedDaySchedule(getNextDateString(dateStr), appState.zipCode);
+      const dayLog = getDayLog(dateStr);
+      const dateInfo = formatDisplayDate(dateStr, todaySchedule);
+      const isFriday = dateInfo.isFriday || appState.forceFriday;
+
+      const currentSignature = FARD_PRAYERS.map(fp => {
+        const v = resolveCardVisualTone(fp.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
+        return `${fp.id}:${v.isActivePulse ? 'A' : (v.isPassedUnlogged ? 'P' : (v.isLogged ? 'L' : 'U'))}`;
+      }).join('|');
+      if (lastActiveSignature && currentSignature !== lastActiveSignature) {
+        renderAll();
+        return;
+      }
+
+      FARD_PRAYERS.forEach(fp => {
+        const card = document.querySelector(`[data-card="${fp.id}"]`);
+        const tile = document.querySelector(`[data-tile="${fp.id}"]`);
+        if (!card) return;
+
+        const visual = resolveCardVisualTone(fp.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
+        const palette = getTonePalette(visual.tone);
+        const scoreInfo = calculateSinglePrayerScore(fp.id, dayLog, todaySchedule, tomorrowSchedule);
+
+        // Update card wrapper classes cleanly
+        card.className = `glass-card rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${visual.isActivePulse ? `${palette.card} ${palette.activeRing}` : palette.card} shadow-sm flex flex-col justify-between space-y-4`;
+
+        const scoreBox = card.querySelector(`[data-score-box="${fp.id}"]`);
+        const scoreVal = card.querySelector(`[data-score-val="${fp.id}"]`);
+        const scoreLabel = card.querySelector(`[data-score-label="${fp.id}"]`);
+        const liveBar = card.querySelector(`[data-live-bar="${fp.id}"]`);
+        const liveBadge = card.querySelector(`[data-live-badge="${fp.id}"]`);
+
+        const displayScore = visual.isActivePulse ? visual.winState.liveScore : scoreInfo.score;
+        const displaySubtext = visual.isActivePulse
+          ? visual.winState.liveReason
+          : (visual.isPassedUnlogged ? 'Window Passed — Log Qadha/Missed' : scoreInfo.reason);
+
+        if (scoreBox) scoreBox.className = `px-3 py-1.5 rounded-xl border ${palette.badgeBg} text-right shrink-0 transition-colors duration-300`;
+        if (scoreVal) {
+          scoreVal.className = `text-base font-extrabold ${palette.scoreText}`;
+          scoreVal.innerHTML = `${displayScore}<span class="text-xs font-semibold opacity-75">/10</span>`;
+        }
+        if (scoreLabel) scoreLabel.textContent = displaySubtext;
+        if (liveBar && visual.isActivePulse) {
+          liveBar.className = `h-full rounded-full transition-all duration-500 ${palette.barFill}`;
+          liveBar.style.width = `${Math.max(4, Math.round(visual.winState.progressPct))}%`;
+        }
+        if (liveBadge && visual.isActivePulse) {
+          liveBadge.className = `inline-flex items-center gap-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${palette.pill}`;
+          liveBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${palette.dot} live-pulse-dot"></span>Active Now`;
+        }
+
+        if (tile) {
+          const tileTone = visual.isActivePulse ? visual.tone : (visual.isLogged ? visual.tone : 'neutral');
+          const tilePalette = getTonePalette(tileTone);
+          tile.className = `px-3 py-2.5 rounded-xl border transition-all duration-300 ${tilePalette.tile} flex items-center justify-between gap-2`;
+          const tileTag = tile.querySelector(`[data-tile-tag="${fp.id}"]`);
+          if (tileTag && visual.isActivePulse) {
+            tileTag.className = `inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full border ${tilePalette.pill} mt-0.5`;
+            tileTag.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${tilePalette.dot} live-pulse-dot"></span>Live ${visual.winState.liveScore}/10`;
+          }
+        }
+      });
+    }
+
     function renderNafilSection(dayLog) {
       const grid = document.getElementById('nafilCheckboxesGrid');
       grid.innerHTML = NAFIL_TYPES.map(nt => {
         const checked = !!dayLog.nafil[nt.id];
         return `
-          <label class="flex items-start gap-2.5 p-3 rounded-xl border ${checked ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70'} cursor-pointer hover:border-amber-500/60 transition select-none">
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border ${checked ? 'bg-amber-50/90 dark:bg-amber-950/35 border-amber-500/60' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70'} cursor-pointer hover:border-amber-500/60 transition select-none">
             <input type="checkbox" data-nafil="${nt.id}" ${checked ? 'checked' : ''} class="nafil-checkbox mt-0.5 w-4 h-4 rounded accent-amber-500" />
             <div>
               <span class="text-xs font-bold text-slate-900 dark:text-white block">${nt.label}</span>
-              <span class="text-[10px] text-slate-500 dark:text-slate-400 block">${nt.desc} (+5 pts)</span>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400 block">${nt.desc} &bull; 5 pts / 2 rak'ah</span>
             </div>
           </label>
         `;
@@ -2004,7 +2329,7 @@
           data: {
             labels,
             datasets: [{
-              label: 'Nafil Points (5 pts/prayer)',
+              label: "Nafil Points (5 pts / 2 rak'ah)",
               data: nafilScores,
               borderColor: '#f59e0b',
               backgroundColor: 'rgba(245, 158, 11, 0.18)',
@@ -2104,31 +2429,32 @@
       const currentSched = getCachedDaySchedule(appState.selectedDate, appState.zipCode);
       const nextSched = getCachedDaySchedule(getNextDateString(appState.selectedDate), appState.zipCode);
       const thirds = getNightThirds(currentSched, nextSched);
+      const asrWin = getAsrBestWindow(currentSched);
 
       let strength = '';
       let focus = '';
       let sunnahTip = '';
 
       if (Number(avgFard) >= 40) {
-        strength = `Masha'Allah! Your 7-day average of <strong>${avgFard}/50</strong> reflects strong discipline in guarding your daily prayers near their opening ISNA/Shafi'i times.`;
+        strength = `Masha'Allah! Your 7-day average of <strong>${avgFard}/50</strong> reflects strong discipline in guarding your daily prayers near their best ISNA/Shafi'i windows.`;
       } else if (Number(avgFard) >= 25) {
-        strength = `Steady momentum at <strong>${avgFard}/50</strong>. Keep anchoring your daily routine around the five Adhans to push above 40/50.`;
+        strength = `Steady momentum at <strong>${avgFard}/50</strong>. Keep anchoring your daily routine around the five Adhans—even praying before the window ends earns at least <strong>2/10</strong> (ahead of Qadha at 1/10).`;
       } else {
-        strength = `Every prayer you log is a step closer to Allah. Your 7-day average is <strong>${avgFard}/50</strong>—begin by protecting each Fard prayer within the first 20 minutes of its start time.`;
+        strength = `Every prayer you log is a step closer to Allah. Your 7-day average is <strong>${avgFard}/50</strong>—begin by protecting each Fard prayer on time (at least <strong>2/10</strong> on time vs. 1/10 Qadha).`;
       }
 
       if (qadhaOrMissed > 0) {
         focus = `You recorded <strong>${qadhaOrMissed}</strong> Qadha or missed prayer(s) in the last 7 days. Set a reminder 10 minutes before Sunrise (Fajr end) and Maghrib (Asr end) so no window passes unprayed.`;
-      } else if (jamaahPct < 60 && thirds) {
-        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. When praying Isha individually, aim for the <strong>2nd third of the night (${thirds.secondThirdStartLabel} – ${thirds.secondThirdEndLabel})</strong> for the highest individual virtue (9/10).`;
+      } else if (jamaahPct < 60 && asrWin && thirds) {
+        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. For Asr, aim around <strong>${asrWin.bestStartLabel} – ${asrWin.bestEndLabel}</strong> (~1 hr before Maghrib) for 9/10 while staying clear of Hanafi doubt, and for Isha aim for the <strong>2nd third of the night (${thirds.secondThirdStartLabel} – ${thirds.secondThirdEndLabel})</strong>.`;
       } else {
         focus = `Outstanding <strong>${jamaahPct}%</strong> congregation rate! Guarding Jama'ah at the Masjid brings immense barakah to your day.`;
       }
 
       if (totalNafil < 35) {
-        sunnahTip = `Try adding 2 rakaat of <strong>Salat al-Duha</strong> after sunrise or <strong>Witr</strong> before sleep (+5 Nafil pts each) to surround your Fard prayers with light.`;
+        sunnahTip = `Try adding <strong>2 rak'ah</strong> of Salat al-Duha after sunrise or 2 rak'ah of Rawatib (<strong>+5 Nafil pts per 2 rak'ah</strong>, not per single rak'ah) to surround your Fard prayers with light.`;
       } else {
-        sunnahTip = `Beautiful consistency with <strong>${totalNafil} Nafil points</strong> earned over the past 7 days!`;
+        sunnahTip = `Beautiful consistency with <strong>${totalNafil} Nafil points</strong> (5 pts per 2 rak'ah) earned over the past 7 days!`;
       }
 
       document.getElementById('aiCoachOutput').innerHTML = `
@@ -2168,7 +2494,7 @@
       document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
 
       const handleManualScheduleRefresh = () => {
-        showToast('Refreshing weekly ISNA/Shafi\'i schedule from online...', 'info');
+        showToast("Refreshing weekly ISNA/Shafi'i schedule from online...", 'info');
         renderAll(true);
       };
       document.getElementById('refreshScheduleBtnDesktop').addEventListener('click', handleManualScheduleRefresh);
@@ -2275,7 +2601,7 @@
         saveState();
         renderAll();
         if (e.target.checked) {
-          showToast('Jumu\'ah logged! 10/10 points awarded.', 'success');
+          showToast("Jumu'ah logged! 10/10 points awarded.", 'success');
         }
       });
 
@@ -2286,16 +2612,25 @@
 
         const dayLog = getDayLog(appState.selectedDate);
         const p = dayLog.prayers[prayerId];
+        const todaySched = getCachedDaySchedule(appState.selectedDate, appState.zipCode);
+        const defaultLogTime = getDayDiffFromToday(appState.selectedDate) === 0
+          ? getCurrentHHMM()
+          : (todaySched?.[prayerId] || getCurrentHHMM());
 
         if (target.classList.contains('prayer-checkbox')) {
           const field = target.dataset.field;
           const checked = target.checked;
           p[field] = checked;
 
-          if (field === 'prayed' && checked) {
-            p.time = getCurrentHHMM();
-            p.qadha = false;
-            p.missed = false;
+          if (field === 'prayed') {
+            if (checked) {
+              p.time = defaultLogTime;
+              p.qadha = false;
+              p.missed = false;
+            } else {
+              p.masjid = false;
+              p.jamaah = false;
+            }
           } else if (field === 'qadha' && checked) {
             p.prayed = false;
             p.missed = false;
@@ -2309,7 +2644,7 @@
           } else if ((field === 'masjid' || field === 'jamaah') && checked) {
             if (!p.prayed) {
               p.prayed = true;
-              p.time = getCurrentHHMM();
+              p.time = defaultLogTime;
             }
             p.qadha = false;
             p.missed = false;
@@ -2491,6 +2826,10 @@
 
       bindEvents();
       renderAll();
+
+      // Update active prayer square live color & progress bar every 30 seconds
+      if (liveIndicatorInterval) clearInterval(liveIndicatorInterval);
+      liveIndicatorInterval = setInterval(refreshLiveColorsOnly, 30000);
 
       const savedRoomId = localStorage.getItem(ROOM_STORAGE_KEY);
       if (savedRoomId && savedRoomId.length >= 12) {
