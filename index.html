@@ -14,10 +14,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@1.96.0"></script>
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
   <!-- Firebase v10 Compat SDK (App + Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -65,6 +65,48 @@
     }
     .live-pulse-dot {
       animation: subtlePulseGlow 1.8s ease-in-out infinite;
+    }
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 1.5rem;
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .chart-empty:not(.hidden) {
+      display: flex;
+    }
+    .heat-months,
+    .heat-grid {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 15px;
+      gap: 4px;
+    }
+    .heat-months {
+      margin-bottom: 4px;
+      height: 14px;
+    }
+    .heat-month {
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: visible;
+      width: 0;
+    }
+    .heat-grid {
+      grid-template-rows: repeat(7, 15px);
+      padding: 2px;
+    }
+    .heat-cell {
+      width: 15px;
+      height: 15px;
+      border-radius: 4px;
     }
   </style>
 </head>
@@ -308,8 +350,10 @@
               Syncing online...
             </span>
           </div>
-          <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span>Fard Score: <strong id="dailyFardTotalBadge" class="text-emerald-600 dark:text-emerald-400 text-sm">0 / 50</strong></span>
+            <span>&bull;</span>
+            <span>Sunnah: <strong id="dailySunnahTotalBadge" class="text-teal-600 dark:text-teal-400 text-sm">0 / 12</strong></span>
             <span>&bull;</span>
             <span>Nafil Score: <strong id="dailyNafilTotalBadge" class="text-amber-600 dark:text-amber-400 text-sm">0 pts</strong></span>
           </div>
@@ -329,8 +373,20 @@
           </button>
         </div>
 
+        <!-- Live countdown: what is in now, how long is left, when to pray for the best score -->
+        <div id="nowStrip" class="hidden mb-3" aria-live="off"></div>
+
         <div id="scheduleGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <!-- Rendered dynamically from online Aladhan ISNA/Shafi'i data -->
+        </div>
+      </div>
+
+      <!-- Prayers from the last 7 days with nothing logged -->
+      <div id="catchUpCard" class="hidden bg-white dark:bg-slate-900/90 border border-amber-500/40 rounded-2xl px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <i data-lucide="history" class="w-4 h-4 text-amber-500 shrink-0"></i>
+          <span class="font-semibold text-slate-700 dark:text-slate-200">Not logged yet:</span>
+          <div id="catchUpList" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
 
@@ -363,7 +419,7 @@
         </div>
       </div>
 
-      <!-- Friday Jumu'ah Card (Visible on Fridays or Preview Friday Mode) -->
+      <!-- Friday Jumu'ah Card (Visible on Fridays only) -->
       <div id="jumuahCard" class="hidden bg-gradient-to-r from-emerald-600/15 via-teal-600/10 to-transparent border border-emerald-500/30 rounded-2xl p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-start gap-3">
@@ -405,15 +461,33 @@
               <span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">Red: 2–3 Late &bull; Qadha 1 &bull; Missed 0</span>
             </div>
           </div>
-          <label class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer select-none shrink-0">
-            <input id="forceFridayToggle" type="checkbox" class="rounded accent-emerald-600" />
-            <span>Preview Friday Mode</span>
-          </label>
         </div>
 
         <div id="fardPrayersContainer" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           <!-- Rendered via JS -->
         </div>
+      </div>
+
+      <!-- 12 Sunnah Mu'akkadah -->
+      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="star" class="w-5 h-5 text-teal-500"></i>
+              <span>12 Sunnah Mu'akkadah</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              A house in Paradise is promised for praying these twelve rak'ahs in a day and night (Tirmidhi 415).
+            </p>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-700 dark:text-teal-300 text-xs font-bold self-start sm:self-auto shrink-0">
+            <span id="sunnahScoreDisplay">0</span> / 12 rak'ahs
+          </div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+          <div id="sunnahBar" class="h-full rounded-full bg-teal-500 transition-all duration-500" style="width:0%"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="sunnahGrid"></div>
       </div>
 
       <!-- Nafil & Voluntary Prayers (Separate 5 pts per 2 rak'ah) -->
@@ -433,7 +507,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" id="nafilCheckboxesGrid">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="nafilCheckboxesGrid">
           <!-- Rendered via JS -->
         </div>
 
@@ -459,34 +533,57 @@
         </div>
       </div>
 
+      <!-- Progress & Trends -->
+      <div id="trendsSection" class="space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i>
+              <span>Progress &amp; Trends</span>
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Every graph below follows the range you pick. <span data-trend-status></span></p>
+          </div>
+          <div data-range-control></div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="trendKpis"></div>
+      </div>
+
       <!-- Charts & AI Spiritual Coach -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-7 space-y-6">
+        <div class="lg:col-span-7 space-y-6 min-w-0">
           <!-- Fard Salat Progress Chart -->
           <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">7-Day Fard Salat Consistency</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Daily Fard score out of 50 maximum points</p>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Fard Salat Consistency</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400"><span data-bucket-note="avg">Daily score</span> out of 50 &bull; <span data-trend-label></span></p>
               </div>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Fard Only</span>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">Fard Only</span>
             </div>
-            <div class="h-56 w-full">
-              <canvas id="fardChart"></canvas>
+            <div class="h-56 w-full relative">
+              <canvas id="fardChart" role="img" aria-label="Fard Salat score over time"></canvas>
+              <div data-empty-for="fardChart" class="chart-empty hidden"></div>
             </div>
           </div>
 
-          <!-- Separate Nafil Progress Chart -->
+          <!-- Prayer time vs. window -->
           <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
               <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-white">7-Day Nafil &amp; Voluntary Points</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Tracked separately from obligatory prayers (5 pts per 2 rak'ah)</p>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">When You Prayed vs. the Window</h3>
+                <p id="timingSummary" class="text-xs text-slate-500 dark:text-slate-400"></p>
               </div>
-              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">Nafil Only</span>
+              <div id="timingPrayerTabs" class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 shrink-0 self-start"></div>
             </div>
-            <div class="h-48 w-full">
-              <canvas id="nafilChart"></canvas>
+            <div class="h-60 w-full relative">
+              <canvas id="timingChart" role="img" aria-label="Time each prayer was prayed compared with its window"></canvas>
+              <div data-empty-for="timingChart" class="chart-empty hidden"></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500/30"></span>Best time (7–9 pts)</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-400/25"></span>Rest of the window</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="w-2.5 h-2.5 rounded-full bg-amber-500 -ml-0.5"></span><span class="w-2.5 h-2.5 rounded-full bg-rose-500 -ml-0.5"></span>You prayed (color = score)</span>
             </div>
           </div>
         </div>
@@ -531,10 +628,65 @@
           </div>
 
           <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span>"The most beloved deed to Allah is prayer at its earliest time."</span>
+            <span>The deed dearest to Allah: prayer at its proper time. (Bukhari 527)</span>
             <span class="font-arabic text-sm text-emerald-400">الصلاة</span>
           </div>
         </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <!-- Prayer by prayer -->
+        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2 xl:col-span-1 min-w-0">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Prayer by Prayer</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">How each prayer went, in days</p>
+          <div class="h-60 w-full relative">
+            <canvas id="breakdownChart" role="img" aria-label="Breakdown of how each of the five prayers went"></canvas>
+            <div data-empty-for="breakdownChart" class="chart-empty hidden"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Best 7–10</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>Mid 4–6</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Late 2–3</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>Qadha</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span>Missed / not logged</span>
+          </div>
+        </div>
+
+        <!-- Sunnah chart -->
+        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Sunnah Mu'akkadah</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3"><span data-bucket-note="rakah">Rak'ahs per day</span> (out of 12)</p>
+          <div class="h-60 w-full relative">
+            <canvas id="sunnahChart" role="img" aria-label="Sunnah Mu'akkadah rak'ahs over time"></canvas>
+            <div data-empty-for="sunnahChart" class="chart-empty hidden"></div>
+          </div>
+        </div>
+
+        <!-- Separate Nafil Progress Chart -->
+        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Nafil &amp; Voluntary Points</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3"><span data-bucket-note="sum">Points per day</span> (5 pts per 2 rak'ah)</p>
+          <div class="h-60 w-full relative">
+            <canvas id="nafilChart" role="img" aria-label="Nafil points over time"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Year heatmap -->
+      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Your Year at a Glance</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">One square per day, colored by Fard score. Tap a square to open that day.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>35+</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>20–34</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Under 20</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200 dark:bg-slate-800"></span>No log</span>
+          </div>
+        </div>
+        <div id="yearHeatmapScroll" class="overflow-x-auto pb-1"><div id="yearHeatmap" class="w-max"></div></div>
       </div>
     </section>
 
@@ -696,23 +848,33 @@
           </div>
         </div>
 
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4 min-w-0">
+          <div data-range-control></div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-900 dark:text-white">Siyam Points Breakdown (Fard vs. Nafil)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Ramadan Fard (+100 pts) and Voluntary Nafil (+50 pts) tracked separately</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400"><span data-bucket-note="sum">Points per day</span> &bull; <span data-trend-label></span></p>
             </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+            <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+              <span class="flex items-center gap-1.5 font-semibold">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Fard (+100)
               </span>
-              <span class="flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-400">
+              <span class="flex items-center gap-1.5 font-semibold">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Nafil (+50)
               </span>
             </div>
           </div>
-          <div class="h-64 w-full">
-            <canvas id="siyamChart"></canvas>
+          <div class="h-56 w-full relative">
+            <canvas id="siyamChart" role="img" aria-label="Fasting points over time"></canvas>
+            <div data-empty-for="siyamChart" class="chart-empty hidden"></div>
+          </div>
+          <div class="pt-4 border-t border-slate-200/70 dark:border-slate-800">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Voluntary Fasts by Type</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Number of fasts &bull; <span data-trend-label></span></p>
+            <div class="h-48 w-full relative">
+              <canvas id="siyamTypeChart" role="img" aria-label="Voluntary fasts by type"></canvas>
+              <div data-empty-for="siyamTypeChart" class="chart-empty hidden"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -729,7 +891,9 @@
      * - 3-Part Islamic Night Isha scoring (2nd Third = Most Afzal 9/10 individual)
      * - Minimum on-time Fard score = 2/10 (Qadha = 1/10, Missed = 0/10)
      * - Real-time Green -> Amber -> Red card & top-schedule-tile coloring based on active window score
+     * - 12 Sunnah Mu'akkadah tracked as six 2-rak'ah pairs, separate from Fard and Nafil
      * - Nafil: 5 points per 2 rak'ah (not per single rak'ah)
+     * - Each day keeps the ZIP it was logged in, so travelling never re-scores past days
      * - Real-time sync with Firebase Realtime Database under `noorpulse_rooms/<roomId>`
      */
 
@@ -768,9 +932,18 @@
       { id: 'tahajjud', label: 'Tahajjud', desc: 'Night vigil' },
       { id: 'ishraq', label: 'Ishraq', desc: 'Post-sunrise' },
       { id: 'duha', label: 'Duha', desc: 'Forenoon' },
-      { id: 'rawatib', label: 'Rawatib', desc: 'Sunnah set' },
       { id: 'awwabin', label: 'Awwabin', desc: 'Post-Maghrib' },
       { id: 'witr', label: 'Witr', desc: 'Night closing' }
+    ];
+
+    // The 12 Sunnah Mu'akkadah rak'ahs as six pairs (Tirmidhi 415)
+    const SUNNAH_PAIRS = [
+      { id: 'beforeFajr', label: '2 before Fajr' },
+      { id: 'beforeDhuhr1', label: '2 before Dhuhr', friday: "2 before Jumu'ah", desc: 'First pair' },
+      { id: 'beforeDhuhr2', label: '2 before Dhuhr', friday: "2 before Jumu'ah", desc: 'Second pair' },
+      { id: 'afterDhuhr', label: '2 after Dhuhr', friday: "2 after Jumu'ah" },
+      { id: 'afterMaghrib', label: '2 after Maghrib' },
+      { id: 'afterIsha', label: '2 after Isha' }
     ];
 
     // =========================================================================
@@ -779,7 +952,9 @@
     let firebaseDb = null;
     let activeRoomRef = null;
     let activeRoomId = '';
-    let isApplyingRemoteSnapshot = false;
+    let syncBlocked = false;
+    let settingsDirty = false;
+    const dirtyDays = new Set();
     let syncSaveTimer = null;
     let liveIndicatorInterval = null;
     let lastActiveSignature = '';
@@ -789,16 +964,15 @@
       zipCode: HOME_ZIP,
       theme: 'dark',
       fidyahRate: 15,
-      forceFriday: false,
+      trendRange: '30',
       updatedAt: 0,
+      settingsAt: 0,
+      clearedAt: 0,
+      logsRoomId: '',
       geoCache: { ...BUILTIN_ZIPS },
       monthlyCache: {},
       logs: {}
     };
-
-    let fardChartInstance = null;
-    let nafilChartInstance = null;
-    let siyamChartInstance = null;
 
     // =========================================================================
     // 3. DATE & TIME HELPERS
@@ -820,6 +994,10 @@
       const d = parseDateString(dateStr);
       d.setDate(d.getDate() + 1);
       return getLocalDateString(d);
+    }
+
+    function isFridayDate(dateStr) {
+      return parseDateString(dateStr).getDay() === 5;
     }
 
     function getDayDiffFromToday(dateStr) {
@@ -963,7 +1141,7 @@
         warning: 'bg-amber-900/95 text-amber-100 border-amber-500/50'
       };
       toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${message}</span>`;
+      toast.textContent = message;
       container.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';
@@ -1001,6 +1179,8 @@
     function createEmptyDayLog(dateStr) {
       return {
         date: dateStr,
+        zip: '',
+        updatedAt: 0,
         jumuah: false,
         combineDhuhrAsr: false,
         combineMaghribIsha: false,
@@ -1020,6 +1200,7 @@
           witr: false,
           extraCount: 0
         },
+        sunnah: Object.fromEntries(SUNNAH_PAIRS.map(sp => [sp.id, false])),
         siyam: {
           ramadanStatus: 'none',
           missedPaid: false,
@@ -1033,6 +1214,8 @@
       const base = createEmptyDayLog(dateStr);
       if (!raw || typeof raw !== 'object') return base;
 
+      base.zip = raw.zip ? String(raw.zip).trim() : '';
+      base.updatedAt = Number(raw.updatedAt) || 0;
       base.jumuah = !!raw.jumuah;
       base.combineDhuhrAsr = !!raw.combineDhuhrAsr;
       base.combineMaghribIsha = !!raw.combineMaghribIsha;
@@ -1057,7 +1240,14 @@
         NAFIL_TYPES.forEach(nt => {
           base.nafil[nt.id] = !!raw.nafil[nt.id];
         });
+        base.nafil.rawatib = !!raw.nafil.rawatib; // older logs only: replaced by the 12 Sunnah section
         base.nafil.extraCount = Math.max(0, Number(raw.nafil.extraCount) || 0);
+      }
+
+      if (raw.sunnah && typeof raw.sunnah === 'object') {
+        SUNNAH_PAIRS.forEach(sp => {
+          base.sunnah[sp.id] = !!raw.sunnah[sp.id];
+        });
       }
 
       if (raw.siyam && typeof raw.siyam === 'object') {
@@ -1090,21 +1280,74 @@
       return appState.logs[dateStr];
     }
 
+    /** Read-only access: never creates an entry just because a day was looked at or charted. */
+    function peekDayLog(dateStr) {
+      return appState.logs[dateStr] || createEmptyDayLog(dateStr);
+    }
+
+    function getSunnahRakahs(log) {
+      return SUNNAH_PAIRS.filter(sp => log.sunnah[sp.id]).length * 2;
+    }
+
+    function isDayEmpty(log) {
+      return !log.jumuah && !log.combineDhuhrAsr && !log.combineMaghribIsha
+        && !FARD_PRAYERS.some(fp => log.prayers[fp.id].prayed || log.prayers[fp.id].qadha || log.prayers[fp.id].missed)
+        && !Object.values(log.nafil).some(Boolean)
+        && !getSunnahRakahs(log)
+        && log.siyam.ramadanStatus === 'none' && !log.siyam.nafilFasted;
+    }
+
+    /** Drops days that were never edited, so browsing the calendar does not fill up storage. */
+    function compactLogs(logs) {
+      return Object.fromEntries(Object.entries(logs).filter(([, log]) => log.updatedAt || !isDayEmpty(log)));
+    }
+
+    /** The ZIP a day belongs to: where it was logged, or the current ZIP if nothing is logged yet. */
+    function getDayZip(dateStr) {
+      const log = appState.logs[dateStr];
+      return (log && log.zip) || appState.zipCode.trim();
+    }
+
+    /** Call after editing a day's log. */
+    function saveDay(dateStr) {
+      const zip = getDayZip(dateStr);
+      const log = getDayLog(dateStr);
+      log.zip = zip;
+      log.updatedAt = Date.now();
+      dirtyDays.add(dateStr);
+      saveState();
+    }
+
+    /** Call after changing the ZIP or Fidyah rate. */
+    function saveSettings() {
+      appState.settingsAt = Date.now();
+      settingsDirty = true;
+      saveState();
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
-            appState.selectedDate = parsed.selectedDate || getLocalDateString(new Date());
             appState.zipCode = parsed.zipCode || HOME_ZIP;
             appState.theme = parsed.theme || 'dark';
             appState.fidyahRate = Number(parsed.fidyahRate) || 15;
-            appState.forceFriday = !!parsed.forceFriday;
+            appState.trendRange = ['7', '30', '90', 'month', 'year'].includes(parsed.trendRange) ? parsed.trendRange : '30';
             appState.updatedAt = Number(parsed.updatedAt) || 0;
+            appState.settingsAt = Number(parsed.settingsAt) || 0;
+            appState.clearedAt = Number(parsed.clearedAt) || 0;
+            appState.logsRoomId = parsed.logsRoomId || '';
             appState.geoCache = { ...BUILTIN_ZIPS, ...(parsed.geoCache || {}) };
             appState.monthlyCache = parsed.monthlyCache || {};
             appState.logs = normalizeLogsMap(parsed.logs);
+            // Days saved by the previous version have no timestamp or ZIP yet
+            Object.values(appState.logs).forEach(log => {
+              if (isDayEmpty(log)) return;
+              if (!log.updatedAt) log.updatedAt = 1;
+              if (!log.zip) log.zip = appState.zipCode.trim();
+            });
           }
         }
       } catch (err) {
@@ -1113,14 +1356,14 @@
     }
 
     function saveState(skipCloudSync = false) {
-      appState.updatedAt = Date.now();
+      if (!skipCloudSync) appState.updatedAt = Date.now();
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...appState, logs: compactLogs(appState.logs) }));
       } catch (err) {
         console.error('Error saving state to localStorage:', err);
       }
 
-      if (!skipCloudSync && activeRoomRef && !isApplyingRemoteSnapshot) {
+      if (!skipCloudSync && activeRoomRef) {
         scheduleCloudPush();
       }
     }
@@ -1149,7 +1392,7 @@
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
       let code = 'noor_';
       for (let i = 0; i < 12; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+        code += chars.charAt(crypto.getRandomValues(new Uint32Array(1))[0] % chars.length);
       }
       return code;
     }
@@ -1200,31 +1443,126 @@
         zipCode: appState.zipCode,
         theme: appState.theme,
         fidyahRate: appState.fidyahRate,
-        forceFriday: appState.forceFriday,
-        logs: appState.logs,
+        settingsAt: appState.settingsAt || 1,
+        clearedAt: appState.clearedAt || 0,
+        logs: compactLogs(appState.logs),
         updatedAt: appState.updatedAt || Date.now()
       };
     }
 
     function scheduleCloudPush() {
-      if (!activeRoomRef) return;
+      if (!activeRoomRef || syncBlocked) return;
       clearTimeout(syncSaveTimer);
-      syncSaveTimer = setTimeout(() => {
-        pushLocalToCloud(true);
-      }, 350);
+      syncSaveTimer = setTimeout(pushChanges, 350);
+    }
+
+    /**
+     * Sends only the days that changed, so two devices never overwrite each other's other days.
+     */
+    async function pushChanges() {
+      if (!activeRoomRef || syncBlocked) return;
+      const days = [...dirtyDays];
+      const withSettings = settingsDirty;
+      if (!days.length && !withSettings) return;
+
+      const updates = { updatedAt: appState.updatedAt || Date.now(), forceFriday: null };
+      days.forEach(d => { updates[`logs/${d}`] = appState.logs[d] || null; });
+      if (withSettings) {
+        updates.zipCode = appState.zipCode;
+        updates.fidyahRate = appState.fidyahRate;
+        updates.settingsAt = appState.settingsAt || 1;
+      }
+      dirtyDays.clear();
+      settingsDirty = false;
+
+      try {
+        await activeRoomRef.update(updates);
+        updateSyncStatusUI('connected', activeRoomId);
+      } catch (err) {
+        console.error('Firebase write error:', err);
+        days.forEach(d => dirtyDays.add(d));
+        settingsDirty = settingsDirty || withSettings;
+        syncBlocked = true; // stop auto-retrying until the user reconnects or pushes by hand
+        updateSyncStatusUI('error', 'Write rejected by the database rules');
+      }
     }
 
     async function pushLocalToCloud(silent = false) {
       if (!activeRoomRef) return;
+      clearTimeout(syncSaveTimer);
+      syncBlocked = false;
+      dirtyDays.clear();
+      settingsDirty = false;
       try {
         await activeRoomRef.set(getSyncablePayload());
         updateSyncStatusUI('connected', activeRoomId);
         if (!silent) showToast('Local data pushed to Firebase room', 'success');
       } catch (err) {
         console.error('Firebase write error:', err);
-        updateSyncStatusUI('error', 'Write rejected (Room ID must be >= 12 chars)');
+        syncBlocked = true;
+        updateSyncStatusUI('error', 'Write rejected by the database rules');
         if (!silent) showToast('Failed to write to Firebase room', 'warning');
       }
+    }
+
+    /**
+     * Merges a room snapshot into local data day by day: the most recently edited copy of each day wins.
+     * With replace = true the room's copy is taken as is.
+     * Returns true when something on screen needs to change.
+     */
+    function applyRemote(remote, replace = false) {
+      const roomAt = Number(remote.updatedAt) || 1;
+      const roomZip = String(remote.zipCode || HOME_ZIP).trim();
+      const cleared = Math.max(replace ? 0 : (appState.clearedAt || 0), Number(remote.clearedAt) || 0);
+      const remoteLogs = normalizeLogsMap(remote.logs);
+      const localLogs = replace ? {} : appState.logs;
+      const merged = {};
+
+      [...new Set([...Object.keys(remoteLogs), ...Object.keys(localLogs)])].sort().forEach(d => {
+        let r = remoteLogs[d] || null;
+        let l = localLogs[d] || null;
+        if (r && !r.updatedAt && isDayEmpty(r)) r = null;
+        if (l && !l.updatedAt && isDayEmpty(l)) l = null;
+
+        // A day without a timestamp was written by the previous version of the app, which drops the newer fields.
+        let restoreFields = false;
+        if (r && !r.updatedAt) {
+          r.updatedAt = ((l && l.updatedAt > 1) || cleared) ? roomAt : 1;
+          if (l) {
+            r.sunnah = { ...l.sunnah };
+            r.zip = l.zip;
+            restoreFields = getSunnahRakahs(l) > 0;
+          }
+          if (!r.zip) r.zip = roomZip;
+        }
+        if (r && cleared && r.updatedAt <= cleared) r = null;
+        if (l && cleared && l.updatedAt <= cleared) l = null;
+
+        if (l && (!r || l.updatedAt > r.updatedAt)) {
+          merged[d] = l;
+          dirtyDays.add(d);
+        } else if (r) {
+          merged[d] = r;
+          if (restoreFields) dirtyDays.add(d);
+        }
+      });
+
+      const before = JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate]);
+      appState.logs = merged;
+      appState.clearedAt = cleared;
+
+      const remoteSettingsAt = Number(remote.settingsAt) || roomAt;
+      if (replace || !appState.settingsAt || remoteSettingsAt > appState.settingsAt) {
+        appState.zipCode = roomZip;
+        if (remote.fidyahRate) appState.fidyahRate = Number(remote.fidyahRate) || 15;
+        appState.settingsAt = remoteSettingsAt;
+      } else if (appState.settingsAt > remoteSettingsAt) {
+        settingsDirty = true;
+      }
+
+      appState.updatedAt = Math.max(appState.updatedAt || 0, roomAt);
+      saveState(true);
+      return JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate]) !== before;
     }
 
     async function pullCloudToLocal() {
@@ -1233,20 +1571,15 @@
         const snap = await activeRoomRef.once('value');
         const data = snap.val();
         if (data && typeof data === 'object') {
-          isApplyingRemoteSnapshot = true;
-          appState.logs = normalizeLogsMap(data.logs);
-          if (data.zipCode) appState.zipCode = data.zipCode;
-          if (data.fidyahRate) appState.fidyahRate = Number(data.fidyahRate) || 15;
-          if (typeof data.forceFriday === 'boolean') appState.forceFriday = data.forceFriday;
-          saveState(true);
-          isApplyingRemoteSnapshot = false;
+          dirtyDays.clear();
+          settingsDirty = false;
+          applyRemote(data, true);
           renderAll();
           showToast('Pulled latest logs from Firebase room', 'success');
         } else {
           showToast('Room is currently empty in Firebase', 'info');
         }
       } catch (err) {
-        isApplyingRemoteSnapshot = false;
         showToast('Unable to pull from Firebase room', 'warning');
       }
     }
@@ -1269,28 +1602,34 @@
       if (activeRoomRef) {
         activeRoomRef.off();
       }
+      clearTimeout(syncSaveTimer);
 
       activeRoomId = cleanId;
+      syncBlocked = false;
       localStorage.setItem(ROOM_STORAGE_KEY, cleanId);
       activeRoomRef = firebaseDb.ref(`noorpulse_rooms/${cleanId}`);
       updateSyncStatusUI('connected', cleanId);
 
+      // Moving to a different room loads that room's data instead of mixing two rooms together.
+      let replaceLocal = !!appState.logsRoomId && appState.logsRoomId !== cleanId;
+
       activeRoomRef.on('value', (snapshot) => {
         const remote = snapshot.val();
+        appState.logsRoomId = cleanId;
         if (!remote) {
-          pushLocalToCloud(true);
+          replaceLocal = false;
+          if (!syncBlocked) pushLocalToCloud(true);
           return;
         }
-
-        isApplyingRemoteSnapshot = true;
-        appState.logs = normalizeLogsMap(remote.logs);
-        if (remote.zipCode) appState.zipCode = remote.zipCode;
-        if (remote.fidyahRate) appState.fidyahRate = Number(remote.fidyahRate) || 15;
-        if (typeof remote.forceFriday === 'boolean') appState.forceFriday = remote.forceFriday;
-        appState.updatedAt = remote.updatedAt || Date.now();
-        saveState(true);
-        isApplyingRemoteSnapshot = false;
-        renderAll();
+        if (replaceLocal) {
+          dirtyDays.clear();
+          settingsDirty = false;
+        }
+        const changed = applyRemote(remote, replaceLocal);
+        replaceLocal = false;
+        if (dirtyDays.size || settingsDirty) scheduleCloudPush();
+        if (changed) renderAll();
+        keepDuePrayerInView();
       }, (err) => {
         console.error('Firebase listener error:', err);
         updateSyncStatusUI('error', 'Read denied (Room ID must be >= 12 chars)');
@@ -1366,12 +1705,29 @@
       return `${(zipCode || HOME_ZIP).trim()}_${year}-${String(month).padStart(2, '0')}`;
     }
 
-    async function ensureMonthlyIsnaSchedule(zipCode, year, month, forceRefresh = false) {
+    const scheduleRequests = {};
+    function ensureMonthlyIsnaSchedule(zipCode, year, month, forceRefresh = false) {
+      const key = getMonthCacheKey(zipCode, year, month);
+      if (!scheduleRequests[key]) {
+        scheduleRequests[key] = fetchMonthlyIsnaSchedule(zipCode, year, month, forceRefresh)
+          .finally(() => { delete scheduleRequests[key]; });
+      }
+      return scheduleRequests[key];
+    }
+
+    /** Past months never change; the current and later months refresh once a week. */
+    function isMonthStale(year, month, bundle) {
+      const now = new Date();
+      if (year * 12 + month < now.getFullYear() * 12 + now.getMonth() + 1) return false;
+      return Date.now() - bundle.fetchedAt >= WEEKLY_TTL_MS;
+    }
+
+    async function fetchMonthlyIsnaSchedule(zipCode, year, month, forceRefresh) {
       const cleanZip = (zipCode || HOME_ZIP).trim();
       const cacheKey = getMonthCacheKey(cleanZip, year, month);
       const existing = appState.monthlyCache[cacheKey];
 
-      if (!forceRefresh && existing && existing.days && (Date.now() - existing.fetchedAt < WEEKLY_TTL_MS)) {
+      if (!forceRefresh && existing && existing.days && !isMonthStale(year, month, existing)) {
         return existing;
       }
 
@@ -1533,9 +1889,8 @@
     }
 
     function calculateSinglePrayerScore(prayerId, dayLog, todaySchedule, tomorrowSchedule = null) {
-      const dateInfo = formatDisplayDate(dayLog.date, todaySchedule);
-      const isFriday = dateInfo.isFriday || appState.forceFriday;
-      const isTravel = (appState.zipCode.trim() !== HOME_ZIP);
+      const isFriday = isFridayDate(dayLog.date);
+      const isTravel = getDayZip(dayLog.date) !== HOME_ZIP;
 
       if (prayerId === 'dhuhr' && isFriday && dayLog.jumuah) {
         return {
@@ -1585,6 +1940,17 @@
       return { score: timed.score, reason: timed.label };
     }
 
+    /** Start and end of a prayer's window in minutes (Isha's end is past 1440). */
+    function getWindowMinutes(prayerId, todaySchedule, tomorrowSchedule = null) {
+      const start = timeToMinutes(todaySchedule[prayerId]);
+      if (prayerId === 'isha') {
+        const thirds = getNightThirds(todaySchedule, tomorrowSchedule);
+        return [start, thirds ? thirds.fajrEndMins : start + 480];
+      }
+      const endKey = { fajr: 'sunrise', dhuhr: 'asr', asr: 'maghrib', maghrib: 'isha' }[prayerId];
+      return [start, timeToMinutes(todaySchedule[endKey])];
+    }
+
     /**
      * Determines whether a prayer window is currently ACTIVE, PASSED, or UPCOMING relative to wall clock.
      */
@@ -1613,17 +1979,7 @@
         return { status: 'other_day', liveScore: null, liveReason: '', progressPct: 0 };
       }
 
-      const startMins = timeToMinutes(todaySchedule[prayerId]);
-      let endMins = 0;
-
-      if (prayerId === 'fajr') endMins = timeToMinutes(todaySchedule.sunrise);
-      else if (prayerId === 'dhuhr') endMins = timeToMinutes(todaySchedule.asr);
-      else if (prayerId === 'asr') endMins = timeToMinutes(todaySchedule.maghrib);
-      else if (prayerId === 'maghrib') endMins = timeToMinutes(todaySchedule.isha);
-      else if (prayerId === 'isha') {
-        const thirds = getNightThirds(todaySchedule, tomorrowSchedule);
-        endMins = thirds ? thirds.fajrEndMins : (startMins + 480);
-      }
+      const [startMins, endMins] = getWindowMinutes(prayerId, todaySchedule, tomorrowSchedule);
 
       if (nowMins >= startMins && nowMins < endMins) {
         const span = Math.max(15, endMins - startMins);
@@ -1650,6 +2006,7 @@
       NAFIL_TYPES.forEach(nt => {
         if (dayLog.nafil[nt.id]) count++;
       });
+      if (dayLog.nafil.rawatib) count++;
       count += Math.max(0, Number(dayLog.nafil.extraCount) || 0);
       return count * 5; // 5 points per 2-rak'ah Nafil set
     }
@@ -1766,13 +2123,15 @@
     async function renderAll(forceScheduleRefresh = false) {
       const dateStr = appState.selectedDate;
       const nextDateStr = getNextDateString(dateStr);
-      const cachedToday = forceScheduleRefresh ? null : getCachedDaySchedule(dateStr, appState.zipCode);
-      const cachedTomorrow = forceScheduleRefresh ? null : getCachedDaySchedule(nextDateStr, appState.zipCode);
+      const zip = getDayZip(dateStr);
+      const cachedToday = getCachedDaySchedule(dateStr, zip);
+      const cachedTomorrow = getCachedDaySchedule(nextDateStr, zip);
+      const [selYear, selMonth] = dateStr.split('-').map(Number);
 
       const dateInfo = formatDisplayDate(dateStr, cachedToday);
-      const dayLog = getDayLog(dateStr);
-      const isTravel = appState.zipCode.trim() !== HOME_ZIP;
-      const isFriday = dateInfo.isFriday || appState.forceFriday;
+      const dayLog = peekDayLog(dateStr);
+      const isTravel = zip !== HOME_ZIP;
+      const isFriday = dateInfo.isFriday;
 
       document.getElementById('dayOfWeekDisplay').textContent = dateInfo.dayOfWeek;
       document.getElementById('gregorianDateDisplay').textContent = dateInfo.gregorian;
@@ -1781,11 +2140,11 @@
         el.textContent = dateInfo.shortDate;
       });
 
-      document.getElementById('zipInput').value = appState.zipCode;
-      const geoEntry = appState.geoCache[appState.zipCode.trim()];
+      document.getElementById('zipInput').value = zip;
+      const geoEntry = appState.geoCache[zip];
       document.getElementById('locationCityDisplay').textContent = geoEntry
         ? geoEntry.label
-        : (isTravel ? `ZIP ${appState.zipCode} (Travel)` : 'Madison, WI (Home)');
+        : (isTravel ? `ZIP ${zip} (Travel)` : 'Madison, WI (Home)');
 
       const travelBadge = document.getElementById('travelBadge');
       const travelCombineCard = document.getElementById('travelCombineCard');
@@ -1802,7 +2161,6 @@
       document.getElementById('combineDhuhrAsrCheckbox').checked = !!dayLog.combineDhuhrAsr;
       document.getElementById('combineMaghribIshaCheckbox').checked = !!dayLog.combineMaghribIsha;
 
-      document.getElementById('forceFridayToggle').checked = !!appState.forceFriday;
       const jumuahCard = document.getElementById('jumuahCard');
       if (isFriday) {
         jumuahCard.classList.remove('hidden');
@@ -1813,34 +2171,41 @@
 
       renderScheduleAndCards(dayLog, cachedToday, cachedTomorrow, isFriday, isTravel, !cachedToday ? 'loading' : 'ready');
 
-      if (!cachedToday || !cachedTomorrow || forceScheduleRefresh) {
+      renderSiyamSection(dayLog);
+      updateTrends();
+      renderCatchUp();
+      renderNowStrip();
+      updateAiCoach(false);
+
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+
+      if (!cachedToday || !cachedTomorrow || forceScheduleRefresh || isMonthStale(selYear, selMonth, cachedToday)) {
+        const stillShown = () => appState.selectedDate === dateStr && getDayZip(dateStr) === zip;
         try {
-          const { today, tomorrow } = await loadOnlineScheduleForDate(dateStr, appState.zipCode, forceScheduleRefresh);
-          if (appState.selectedDate === dateStr) {
-            const refreshedGeo = appState.geoCache[appState.zipCode.trim()];
+          const { today, tomorrow } = await loadOnlineScheduleForDate(dateStr, zip, forceScheduleRefresh);
+          if (stillShown()) {
+            const refreshedGeo = appState.geoCache[zip];
             if (refreshedGeo) {
               document.getElementById('locationCityDisplay').textContent = refreshedGeo.label;
             }
             const refreshedDateInfo = formatDisplayDate(dateStr, today);
             document.getElementById('hijriDateDisplay').textContent = refreshedDateInfo.hijri;
-            renderScheduleAndCards(dayLog, today, tomorrow, isFriday, isTravel, 'ready');
-            updateCharts();
+            renderScheduleAndCards(peekDayLog(dateStr), today, tomorrow, isFriday, isTravel, 'ready');
+            updateTrends();
+            renderCatchUp();
+            renderNowStrip();
             updateAiCoach(false);
+            keepDuePrayerInView();
           }
         } catch (err) {
           console.error('Online ISNA schedule fetch failed:', err);
-          if (appState.selectedDate === dateStr) {
-            renderScheduleAndCards(dayLog, null, null, isFriday, isTravel, 'error', err.message);
+          if (stillShown()) {
+            renderScheduleAndCards(peekDayLog(dateStr), cachedToday, cachedTomorrow, isFriday, isTravel, cachedToday ? 'ready' : 'error', err.message);
+            if (forceScheduleRefresh && cachedToday) showToast('Could not reach the online schedule. Showing the last saved times.', 'warning');
           }
         }
-      }
-
-      renderSiyamSection(dayLog);
-      updateCharts();
-      updateAiCoach(false);
-
-      if (window.lucide) {
-        window.lucide.createIcons();
       }
     }
 
@@ -1917,6 +2282,7 @@
       }).join('');
 
       renderFardPrayers(dayLog, todaySchedule, tomorrowSchedule, isFriday, isTravel);
+      renderSunnahSection(dayLog, isFriday);
       renderNafilSection(dayLog);
 
       const fardTotal = calculateDayFardTotal(dayLog, todaySchedule, tomorrowSchedule);
@@ -2077,18 +2443,18 @@
      */
     function refreshLiveColorsOnly() {
       const dateStr = appState.selectedDate;
+      const zip = getDayZip(dateStr);
       const dayDiff = getDayDiffFromToday(dateStr);
       if (dayDiff !== 0 && dayDiff !== -1) return;
 
       const activeEl = document.activeElement;
       if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'SELECT')) return;
 
-      const todaySchedule = getCachedDaySchedule(dateStr, appState.zipCode);
+      const todaySchedule = getCachedDaySchedule(dateStr, zip);
       if (!todaySchedule) return;
-      const tomorrowSchedule = getCachedDaySchedule(getNextDateString(dateStr), appState.zipCode);
-      const dayLog = getDayLog(dateStr);
-      const dateInfo = formatDisplayDate(dateStr, todaySchedule);
-      const isFriday = dateInfo.isFriday || appState.forceFriday;
+      const tomorrowSchedule = getCachedDaySchedule(getNextDateString(dateStr), zip);
+      const dayLog = peekDayLog(dateStr);
+      const isFriday = isFridayDate(dateStr);
 
       const currentSignature = FARD_PRAYERS.map(fp => {
         const v = resolveCardVisualTone(fp.id, dayLog, todaySchedule, tomorrowSchedule, isFriday);
@@ -2148,6 +2514,25 @@
           }
         }
       });
+    }
+
+    function renderSunnahSection(dayLog, isFriday) {
+      const rakahs = getSunnahRakahs(dayLog);
+      document.getElementById('sunnahScoreDisplay').textContent = rakahs;
+      document.getElementById('sunnahBar').style.width = `${(rakahs / 12) * 100}%`;
+      document.getElementById('dailySunnahTotalBadge').textContent = `${rakahs} / 12`;
+      document.getElementById('sunnahGrid').innerHTML = SUNNAH_PAIRS.map(sp => {
+        const checked = !!dayLog.sunnah[sp.id];
+        return `
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border ${checked ? 'bg-teal-50/90 dark:bg-teal-950/35 border-teal-500/60' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70'} cursor-pointer hover:border-teal-500/60 transition select-none">
+            <input type="checkbox" data-sunnah="${sp.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded accent-teal-600" />
+            <div>
+              <span class="text-xs font-bold text-slate-900 dark:text-white block">${(isFriday && sp.friday) || sp.label}</span>
+              <span class="text-[10px] text-slate-500 dark:text-slate-400 block">${sp.desc || "2 rak'ahs"}</span>
+            </div>
+          </label>
+        `;
+      }).join('');
     }
 
     function renderNafilSection(dayLog) {
@@ -2240,7 +2625,7 @@
         `;
       } else {
         ledgerList.innerHTML = missedEntries.map(entry => {
-          const info = formatDisplayDate(entry.date, getCachedDaySchedule(entry.date, appState.zipCode));
+          const info = formatDisplayDate(entry.date, getCachedDaySchedule(entry.date, getDayZip(entry.date)));
           const paid = !!entry.siyam.missedPaid;
           return `
             <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
@@ -2261,234 +2646,1054 @@
     }
 
     // =========================================================================
-    // 9. CHARTS (FARD, NAFIL & SIYAM SEPARATE GRAPHS)
+    // 9. STATISTICS (shared by the graphs, streaks, catch-up list & coach)
     // =========================================================================
-    function getLast7DaysDates() {
-      const anchor = parseDateString(appState.selectedDate);
-      const dates = [];
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(anchor);
-        d.setDate(anchor.getDate() - i);
-        dates.push(getLocalDateString(d));
-      }
-      return dates;
+    let statsCache = new Map();
+
+    function getTrackStart() {
+      const today = getLocalDateString(new Date());
+      return Object.keys(appState.logs)
+        .filter(d => d <= today && !isDayEmpty(appState.logs[d]))
+        .sort()[0] || null;
     }
 
-    function updateCharts() {
-      if (typeof Chart === 'undefined') return;
-      const dates = getLast7DaysDates();
-      const labels = dates.map(ds => formatDisplayDate(ds).shortDate);
+    function getSunnahStart() {
+      return Object.keys(appState.logs).filter(d => getSunnahRakahs(appState.logs[d]) > 0).sort()[0] || null;
+    }
 
-      const fardScores = dates.map(ds => {
-        const log = getDayLog(ds);
-        const schedToday = getCachedDaySchedule(ds, appState.zipCode);
-        const schedTomorrow = getCachedDaySchedule(getNextDateString(ds), appState.zipCode);
-        return calculateDayFardTotal(log, schedToday, schedTomorrow);
+    /**
+     * kind: best (7-10) | mid (4-6) | late (2-3) | qadha | missed | unlogged | open (window not over) | unknown (times not loaded)
+     */
+    function getDayStats(ds) {
+      if (statsCache.has(ds)) return statsCache.get(ds);
+      const log = peekDayLog(ds);
+      const zip = getDayZip(ds);
+      const sched = getCachedDaySchedule(ds, zip);
+      const next = getCachedDaySchedule(getNextDateString(ds), zip);
+      const diff = getDayDiffFromToday(ds);
+      const travel = zip !== HOME_ZIP;
+
+      const prayers = {};
+      FARD_PRAYERS.forEach(fp => {
+        const p = log.prayers[fp.id];
+        let r;
+        if (fp.id === 'dhuhr' && log.jumuah && isFridayDate(ds)) {
+          r = { kind: 'best', score: 10, onTime: true, prayed: true, congregation: true };
+        } else if (p.missed) {
+          r = { kind: 'missed', score: 0, onTime: false };
+        } else if (p.qadha) {
+          r = { kind: 'qadha', score: 1, onTime: false };
+        } else if (p.prayed) {
+          const combined = travel && ((log.combineDhuhrAsr && (fp.id === 'dhuhr' || fp.id === 'asr'))
+            || (log.combineMaghribIsha && (fp.id === 'maghrib' || fp.id === 'isha')));
+          const congregation = p.masjid || p.jamaah;
+          if (!sched && !combined && !(p.masjid && p.jamaah)) {
+            r = { kind: 'unknown', score: null, onTime: null, prayed: true, congregation };
+          } else {
+            const score = calculateSinglePrayerScore(fp.id, log, sched, next).score;
+            const past = !combined && sched && computeTimeBasedScore(fp.id, p.time || sched[fp.id], sched, next).pastWindow;
+            r = { kind: score >= 7 ? 'best' : score >= 4 ? 'mid' : 'late', score, onTime: !past, prayed: true, congregation };
+          }
+        } else {
+          const status = getLivePrayerWindowState(fp.id, ds, sched, next).status;
+          const open = diff > 0 || (diff === 0 && status !== 'passed') || (diff === -1 && status === 'active');
+          r = { kind: open ? 'open' : 'unlogged', score: open ? null : 0, onTime: open ? null : false };
+        }
+        prayers[fp.id] = r;
       });
 
-      const nafilScores = dates.map(ds => calculateDayNafilTotal(getDayLog(ds)));
-      const siyamFardSeries = dates.map(ds => getDayLog(ds).siyam?.ramadanStatus === 'completed' ? 100 : 0);
-      const siyamNafilSeries = dates.map(ds => getDayLog(ds).siyam?.nafilFasted ? 50 : 0);
+      const list = Object.values(prayers);
+      const hasUnknown = list.some(x => x.kind === 'unknown');
+      const stats = {
+        date: ds,
+        prayers,
+        hasUnknown,
+        closed: !hasUnknown && !list.some(x => x.kind === 'open'),
+        score: hasUnknown ? null : list.reduce((a, x) => a + (x.score || 0), 0),
+        sunnah: getSunnahRakahs(log),
+        nafil: calculateDayNafilTotal(log)
+      };
+      statsCache.set(ds, stats);
+      return stats;
+    }
 
-      const isDark = document.documentElement.classList.contains('dark');
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.12)';
-      const tickColor = isDark ? '#94a3b8' : '#64748b';
+    function summarizeDays(dates) {
+      const start = getTrackStart();
+      const sunnahStart = getSunnahStart();
+      const today = getLocalDateString(new Date());
+      const out = {
+        days: 0, closedDays: 0, fardSum: 0, avgFard: null, onTime: 0, due: 0, congregation: 0, prayed: 0,
+        qadha: 0, missed: 0, unlogged: 0, nafil: 0, sunnahDays: 0, sunnahSum: 0, fullSunnahDays: 0, avgSunnah: null,
+        byPrayer: {}
+      };
+      FARD_PRAYERS.forEach(fp => {
+        out.byPrayer[fp.id] = { best: 0, mid: 0, late: 0, qadha: 0, missed: 0, unlogged: 0, sum: 0, count: 0, avg: null };
+      });
+      if (!start) return out;
 
-      const fardCanvas = document.getElementById('fardChart');
-      if (fardCanvas) {
-        if (fardChartInstance) fardChartInstance.destroy();
-        fardChartInstance = new Chart(fardCanvas.getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [{
-              label: 'Fard Salat Score',
-              data: fardScores,
-              backgroundColor: fardScores.map(s => s >= 35 ? 'rgba(16, 185, 129, 0.85)' : s >= 20 ? 'rgba(245, 158, 11, 0.85)' : 'rgba(244, 63, 94, 0.85)'),
-              borderRadius: 8,
-              maxBarThickness: 36
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              y: { beginAtZero: true, max: 50, grid: { color: gridColor }, ticks: { color: tickColor } },
-              x: { grid: { display: false }, ticks: { color: tickColor } }
-            }
+      dates.filter(d => d >= start && d <= today).forEach(d => {
+        const s = getDayStats(d);
+        out.days++;
+        out.nafil += s.nafil;
+        if (s.closed) {
+          out.closedDays++;
+          out.fardSum += s.score;
+        }
+        if (sunnahStart && d >= sunnahStart && (s.closed || d < today || s.sunnah === 12)) {
+          out.sunnahDays++;
+          out.sunnahSum += s.sunnah;
+          if (s.sunnah === 12) out.fullSunnahDays++;
+        }
+        FARD_PRAYERS.forEach(fp => {
+          const x = s.prayers[fp.id];
+          if (x.prayed) {
+            out.prayed++;
+            if (x.congregation) out.congregation++;
           }
+          if (x.kind === 'open' || x.kind === 'unknown') return;
+          out.due++;
+          if (x.onTime) out.onTime++;
+          if (x.kind in out) out[x.kind]++;
+          const b = out.byPrayer[fp.id];
+          b[x.kind]++;
+          b.sum += x.score;
+          b.count++;
         });
+      });
+      if (out.closedDays) out.avgFard = out.fardSum / out.closedDays;
+      if (out.sunnahDays) out.avgSunnah = out.sunnahSum / out.sunnahDays;
+      Object.values(out.byPrayer).forEach(b => { if (b.count) b.avg = b.sum / b.count; });
+      return out;
+    }
+
+    /**
+     * A streak day = all five Fard prayed inside their window.
+     * An unlogged prayer from yesterday puts the streak on hold instead of ending it.
+     */
+    function computeStreak() {
+      const start = getTrackStart();
+      const result = { current: 0, best: 0, onHold: false };
+      if (!start) return result;
+      const today = getLocalDateString(new Date());
+      let run = 0;
+      for (let d = start; d <= today; d = getNextDateString(d)) {
+        const list = Object.values(getDayStats(d).prayers);
+        const broken = list.some(x => x.onTime === false && x.kind !== 'unlogged');
+        const gap = list.some(x => x.kind === 'unlogged');
+        if (broken) {
+          run = 0;
+          result.onHold = false;
+        } else if (gap) {
+          if (getDayDiffFromToday(d) >= -1) result.onHold = true;
+          else run = 0;
+        } else if (list.every(x => x.onTime)) {
+          run++;
+        }
+        result.best = Math.max(result.best, run);
+      }
+      result.current = run;
+      return result;
+    }
+
+    // =========================================================================
+    // 10. TREND RANGES (7D / 30D / 90D / MONTH / YEAR)
+    // =========================================================================
+    const TREND_RANGES = [
+      { id: '7', label: '7D' },
+      { id: '30', label: '30D' },
+      { id: '90', label: '90D' },
+      { id: 'month', label: 'Month' },
+      { id: 'year', label: 'Year' }
+    ];
+    let trendOffset = 0; // 0 = current period, -1 = the one before, ...
+
+    function addDays(ds, n) {
+      const d = parseDateString(ds);
+      d.setDate(d.getDate() + n);
+      return getLocalDateString(d);
+    }
+
+    function listDates(start, end) {
+      const out = [];
+      for (let d = start; d <= end; d = getNextDateString(d)) out.push(d);
+      return out;
+    }
+
+    function shortDate(ds, withYear = false) {
+      return parseDateString(ds).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) });
+    }
+
+    function getTrendWindow(offset = trendOffset) {
+      const range = appState.trendRange;
+      const today = getLocalDateString(new Date());
+      const now = parseDateString(today);
+      let start, end, label, buckets;
+
+      if (range === 'month') {
+        start = getLocalDateString(new Date(now.getFullYear(), now.getMonth() + offset, 1));
+        end = getLocalDateString(new Date(now.getFullYear(), now.getMonth() + offset + 1, 0));
+        label = parseDateString(start).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      } else if (range === 'year') {
+        const first = new Date(now.getFullYear(), now.getMonth() - 11 + offset * 12, 1);
+        const last = new Date(now.getFullYear(), now.getMonth() + 1 + offset * 12, 0);
+        start = getLocalDateString(first);
+        end = getLocalDateString(last);
+        const my = d => d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        label = `${my(first)} – ${my(last)}`;
+        buckets = Array.from({ length: 12 }, (_, i) => {
+          const m = new Date(first.getFullYear(), first.getMonth() + i, 1);
+          const mEnd = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+          return {
+            label: m.toLocaleDateString('en-US', { month: 'short' }),
+            title: m.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+            dates: listDates(getLocalDateString(m), getLocalDateString(mEnd))
+          };
+        });
+      } else {
+        const n = Number(range);
+        end = addDays(today, offset * n);
+        start = addDays(end, -(n - 1));
+        label = `${shortDate(start)} – ${shortDate(end, true)}`;
       }
 
-      const nafilCanvas = document.getElementById('nafilChart');
-      if (nafilCanvas) {
-        if (nafilChartInstance) nafilChartInstance.destroy();
-        nafilChartInstance = new Chart(nafilCanvas.getContext('2d'), {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [{
-              label: "Nafil Points (5 pts / 2 rak'ah)",
-              data: nafilScores,
-              borderColor: '#f59e0b',
-              backgroundColor: 'rgba(245, 158, 11, 0.18)',
-              borderWidth: 2.5,
-              fill: true,
-              tension: 0.35,
-              pointRadius: 4,
-              pointBackgroundColor: '#f59e0b'
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              y: { beginAtZero: true, suggestedMax: 30, grid: { color: gridColor }, ticks: { color: tickColor } },
-              x: { grid: { display: false }, ticks: { color: tickColor } }
-            }
-          }
-        });
+      const dates = listDates(start, end);
+      if (range === '90') {
+        buckets = [];
+        for (let i = dates.length; i > 0; i -= 7) {
+          const chunk = dates.slice(Math.max(0, i - 7), i);
+          buckets.unshift({
+            label: shortDate(chunk[0]),
+            title: `${shortDate(chunk[0])} – ${shortDate(chunk[chunk.length - 1])}`,
+            dates: chunk
+          });
+        }
       }
+      const unit = range === 'year' ? 'month' : range === '90' ? 'week' : 'day';
+      if (!buckets) {
+        buckets = dates.map(d => ({
+          label: range === '7' ? parseDateString(d).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' }) : shortDate(d),
+          title: parseDateString(d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }),
+          dates: [d]
+        }));
+      }
+      return { range, unit, start, end, label, dates, buckets };
+    }
 
-      const siyamCanvas = document.getElementById('siyamChart');
-      if (siyamCanvas) {
-        if (siyamChartInstance) siyamChartInstance.destroy();
-        siyamChartInstance = new Chart(siyamCanvas.getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels,
-            datasets: [
-              {
-                label: 'Ramadan Fard (+100 pts)',
-                data: siyamFardSeries,
-                backgroundColor: 'rgba(16, 185, 129, 0.85)',
-                borderRadius: 6
-              },
-              {
-                label: 'Nafil Siyam (+50 pts)',
-                data: siyamNafilSeries,
-                backgroundColor: 'rgba(245, 158, 11, 0.85)',
-                borderRadius: 6
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: {
-                labels: { color: tickColor, boxWidth: 12 }
-              }
-            },
-            scales: {
-              y: { beginAtZero: true, max: 110, grid: { color: gridColor }, ticks: { color: tickColor } },
-              x: { grid: { display: false }, ticks: { color: tickColor } }
-            }
-          }
+    function renderRangeControls(win) {
+      const start = getTrackStart();
+      const canGoBack = !!start && win.start > start;
+      const arrow = (dir, enabled, icon, title) => `
+        <button type="button" data-trend-shift="${dir}" title="${title}" aria-label="${title}" ${enabled ? '' : 'disabled'}
+          class="p-2 rounded-xl text-slate-600 dark:text-slate-300 transition ${enabled ? 'hover:bg-white dark:hover:bg-slate-800' : 'opacity-30 cursor-default'}">
+          <i data-lucide="${icon}" class="w-4 h-4"></i>
+        </button>`;
+      const html = `
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+            ${TREND_RANGES.map(r => `
+              <button type="button" data-trend-range="${r.id}" aria-pressed="${r.id === win.range}"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${r.id === win.range
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'}">${r.label}</button>`).join('')}
+          </div>
+          <div class="flex items-center gap-1 p-0.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+            ${arrow(-1, canGoBack, 'chevron-left', 'Earlier period')}
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 text-center min-w-[150px]">${win.label}</span>
+            ${arrow(1, trendOffset < 0, 'chevron-right', 'Later period')}
+          </div>
+        </div>`;
+      document.querySelectorAll('[data-range-control]').forEach(el => { el.innerHTML = html; });
+      document.querySelectorAll('[data-trend-label]').forEach(el => { el.textContent = win.label; });
+
+      const notes = {
+        avg: { day: 'Daily score', week: 'Weekly average', month: 'Monthly average' },
+        rakah: { day: "Rak'ahs per day", week: "Average rak'ahs per day, by week", month: "Average rak'ahs per day, by month" },
+        sum: { day: 'Points per day', week: 'Points per week', month: 'Points per month' }
+      };
+      document.querySelectorAll('[data-bucket-note]').forEach(el => {
+        el.textContent = notes[el.dataset.bucketNote][win.unit];
+      });
+    }
+
+    /**
+     * Older days need that month's prayer times before they can be scored. Fetch any that are missing.
+     */
+    let backfillBusy = false;
+    const backfillFailedAt = {};
+    async function backfillSchedules() {
+      if (backfillBusy) return;
+      const today = getLocalDateString(new Date());
+      const needed = new Map();
+      Object.keys(appState.logs).forEach(d => {
+        if (d > today || isDayEmpty(appState.logs[d])) return;
+        const zip = getDayZip(d);
+        [d, getNextDateString(d)].forEach(x => {
+          const [y, m] = x.split('-').map(Number);
+          const key = getMonthCacheKey(zip, y, m);
+          if (!appState.monthlyCache[key] && Date.now() - (backfillFailedAt[key] || 0) > 5 * 60 * 1000) needed.set(key, { zip, y, m });
         });
+      });
+      if (!needed.size) return;
+
+      backfillBusy = true;
+      const status = document.querySelector('[data-trend-status]');
+      if (status) status.textContent = 'Loading prayer times for older days...';
+      let loaded = 0;
+      for (const [key, { zip, y, m }] of needed) {
+        try {
+          await ensureMonthlyIsnaSchedule(zip, y, m);
+          loaded++;
+        } catch (err) {
+          backfillFailedAt[key] = Date.now();
+        }
+      }
+      backfillBusy = false;
+      if (status) status.textContent = loaded < needed.size ? 'Some older days are left out until their prayer times load.' : '';
+      if (loaded) {
+        updateTrends();
+        updateAiCoach(false);
       }
     }
 
     // =========================================================================
-    // 10. AI SPIRITUAL COACH
+    // 11. CHARTS
+    // =========================================================================
+    const charts = {};
+    const CHART_COLORS = {
+      green: '#10b981', amber: '#f59e0b', rose: '#f43f5e', violet: '#8b5cf6', slate: '#64748b', teal: '#14b8a6'
+    };
+    let timingPrayer = 'fajr';
+
+    function chartTheme() {
+      const dark = document.documentElement.classList.contains('dark');
+      return {
+        dark,
+        grid: dark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.14)',
+        tick: dark ? '#94a3b8' : '#64748b',
+        surface: dark ? '#0f172a' : '#ffffff'
+      };
+    }
+
+    function drawChart(id, config) {
+      const canvas = document.getElementById(id);
+      if (!canvas) return;
+      if (charts[id]) {
+        charts[id].data = config.data;
+        charts[id].options = config.options;
+        charts[id].update('none');
+      } else {
+        charts[id] = new Chart(canvas.getContext('2d'), config);
+      }
+    }
+
+    function setChartEmpty(id, message) {
+      const el = document.querySelector(`[data-empty-for="${id}"]`);
+      if (!el) return;
+      el.classList.toggle('hidden', !message);
+      el.textContent = message || '';
+    }
+
+    function baseOptions(t, extra = {}) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false }, tooltip: { displayColors: false, ...(extra.tooltip || {}) } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.tick, precision: 0 }, ...(extra.y || {}) },
+          x: { grid: { display: false }, ticks: { color: t.tick, maxRotation: 0, autoSkip: true, autoSkipPadding: 14 }, ...(extra.x || {}) }
+        }
+      };
+    }
+
+    const fardTone = v => v >= 35 ? CHART_COLORS.green : v >= 20 ? CHART_COLORS.amber : CHART_COLORS.rose;
+    const round1 = v => Math.round(v * 10) / 10;
+
+    function updateTrends() {
+      statsCache = new Map();
+      const win = getTrendWindow();
+      renderRangeControls(win);
+      if (document.getElementById('salatSection').classList.contains('hidden')) {
+        drawSiyamCharts(win);
+      } else {
+        renderTrendKpis(win);
+        renderHeatmap();
+        renderTimingTabs();
+        drawSalatCharts(win);
+      }
+      if (window.lucide) window.lucide.createIcons();
+      backfillSchedules();
+    }
+
+    function renderTrendKpis(win) {
+      const now = summarizeDays(win.dates);
+      const prev = summarizeDays(getTrendWindow(trendOffset - 1).dates);
+      const streak = computeStreak();
+      const pct = now.due ? Math.round((now.onTime / now.due) * 100) : null;
+      const prevPct = prev.due ? Math.round((prev.onTime / prev.due) * 100) : null;
+
+      const delta = (a, b, unit = '') => {
+        if (a === null || b === null) return '';
+        const d = round1(a - b);
+        if (!d) return 'Same as the period before';
+        return `<span class="${d > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} font-semibold">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${unit}</span> vs. the period before`;
+      };
+      const tile = (icon, color, label, value, note) => `
+        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${label}</span>
+            <i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${color}"></i>
+          </div>
+          <div class="text-2xl font-bold text-slate-900 dark:text-white">${value}</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">${note}</p>
+        </div>`;
+
+      document.getElementById('trendKpis').innerHTML = [
+        tile('flame', 'text-amber-500', 'On-time streak', `${streak.current} day${streak.current === 1 ? '' : 's'}`,
+          streak.onHold ? "On hold: log yesterday's prayers to keep it going" : `All five prayed in their window. Best: ${streak.best}`),
+        tile('target', 'text-emerald-500', 'Avg Fard score', now.avgFard === null ? '--' : `${round1(now.avgFard)}<span class="text-sm font-semibold opacity-60"> / 50</span>`,
+          delta(now.avgFard, prev.avgFard) || `Over ${now.closedDays} completed day${now.closedDays === 1 ? '' : 's'}`),
+        tile('clock', 'text-emerald-500', 'Prayed on time', pct === null ? '--' : `${pct}%`,
+          delta(pct, prevPct, '%') || `${now.onTime} of ${now.due} prayers`),
+        tile('star', 'text-teal-500', 'Sunnah per day', now.avgSunnah === null ? '--' : `${round1(now.avgSunnah)}<span class="text-sm font-semibold opacity-60"> / 12</span>`,
+          now.avgSunnah === null ? 'Starts with your first tick above' : `${now.fullSunnahDays} full day${now.fullSunnahDays === 1 ? '' : 's'} of 12`)
+      ].join('');
+    }
+
+    function renderHeatmap() {
+      const today = getLocalDateString(new Date());
+      const start = getTrackStart();
+      const weekday = parseDateString(today).getDay();
+      const first = addDays(today, -(52 * 7 + weekday));
+      const cells = [];
+      const months = [];
+      let lastMonth = -1;
+
+      for (let w = 0; w < 53; w++) {
+        const weekStart = addDays(first, w * 7);
+        const m = parseDateString(weekStart).getMonth();
+        const isNew = m !== lastMonth && w < 52;
+        months.push(`<span class="heat-month">${isNew ? parseDateString(weekStart).toLocaleDateString('en-US', { month: 'short' }) : ''}</span>`);
+        if (isNew) lastMonth = m;
+
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(weekStart, i);
+          if (d > today) {
+            cells.push('<span></span>');
+            continue;
+          }
+          let color = 'bg-slate-200/70 dark:bg-slate-800/70';
+          let text = 'no log';
+          if (start && d >= start) {
+            const s = getDayStats(d);
+            const logged = appState.logs[d] && !isDayEmpty(appState.logs[d]);
+            if (logged && s.score === null) {
+              text = 'prayer times loading';
+            } else if (logged) {
+              color = s.score >= 35 ? 'bg-emerald-500' : s.score >= 20 ? 'bg-amber-500' : 'bg-rose-500';
+              if (!s.closed) color += ' opacity-50';
+              text = `${s.score}/50${s.closed ? '' : ' so far'}`;
+            }
+          }
+          const name = `${shortDate(d, true)}: ${text}`;
+          cells.push(`<button type="button" data-goto="${d}" title="${name}" aria-label="${name}" class="heat-cell ${color} ${d === appState.selectedDate ? 'ring-2 ring-slate-900 dark:ring-white' : ''}"></button>`);
+        }
+      }
+      const isFirstRender = !document.getElementById('yearHeatmap').innerHTML.trim();
+      document.getElementById('yearHeatmap').innerHTML = `
+        <div class="heat-months">${months.join('')}</div>
+        <div class="heat-grid">${cells.join('')}</div>`;
+      if (isFirstRender) {
+        const scroller = document.getElementById('yearHeatmapScroll');
+        scroller.scrollLeft = scroller.scrollWidth;
+      }
+    }
+
+    function drawSalatCharts(win) {
+      if (typeof Chart === 'undefined') return;
+      const t = chartTheme();
+      const start = getTrackStart();
+      const today = getLocalDateString(new Date());
+      const labels = win.buckets.map(b => b.label);
+      const titles = { title: items => win.buckets[items[0].dataIndex].title };
+      const many = win.buckets.length > 14;
+      const tracked = b => b.dates.filter(d => start && d >= start && d <= today);
+
+      // Fard score: the day itself, or the average of completed days per week / month
+      const fard = win.buckets.map(b => {
+        const days = tracked(b).map(getDayStats);
+        if (win.unit === 'day') return days.length ? days[0].score : null;
+        const done = days.filter(s => s.closed);
+        return done.length ? round1(done.reduce((a, s) => a + s.score, 0) / done.length) : null;
+      });
+      setChartEmpty('fardChart', fard.every(v => v === null) ? 'Nothing logged in this period yet.' : '');
+      drawChart('fardChart', {
+        type: 'bar',
+        data: { labels, datasets: [{ data: fard, backgroundColor: fard.map(fardTone), borderRadius: many ? 4 : 8, maxBarThickness: 36 }] },
+        options: baseOptions(t, {
+          y: { max: 50 },
+          tooltip: { callbacks: { ...titles, label: c => `${win.unit === 'day' ? 'Fard score' : 'Average'}: ${c.raw} / 50` } }
+        })
+      });
+
+      // Sunnah Mu'akkadah
+      const sunnahStart = getSunnahStart();
+      const sunnah = win.buckets.map(b => {
+        const days = tracked(b).filter(d => sunnahStart && d >= sunnahStart).map(getDayStats);
+        if (win.unit === 'day') return days.length ? days[0].sunnah : null;
+        const done = days.filter(s => s.closed || s.date < today);
+        return done.length ? round1(done.reduce((a, s) => a + s.sunnah, 0) / done.length) : null;
+      });
+      setChartEmpty('sunnahChart', sunnah.every(v => v === null)
+        ? (sunnahStart ? 'No Sunnah logged in this period.' : 'Tick your first Sunnah above and it will show up here.') : '');
+      drawChart('sunnahChart', {
+        type: 'bar',
+        data: { labels, datasets: [{ data: sunnah, backgroundColor: CHART_COLORS.teal, borderRadius: many ? 3 : 8, maxBarThickness: 32 }] },
+        options: baseOptions(t, {
+          y: { max: 12, ticks: { color: t.tick, stepSize: 2 } },
+          tooltip: { callbacks: { ...titles, label: c => `${c.raw} of 12 rak'ahs${win.unit === 'day' ? '' : ' a day on average'}` } }
+        })
+      });
+
+      // Nafil points (totals)
+      const nafil = win.buckets.map(b => {
+        const days = tracked(b);
+        return days.length ? days.reduce((a, d) => a + getDayStats(d).nafil, 0) : null;
+      });
+      drawChart('nafilChart', {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: nafil,
+            borderColor: CHART_COLORS.amber,
+            backgroundColor: 'rgba(245, 158, 11, 0.18)',
+            borderWidth: 2,
+            fill: true,
+            cubicInterpolationMode: 'monotone',
+            pointRadius: many ? 2 : 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: CHART_COLORS.amber
+          }]
+        },
+        options: baseOptions(t, {
+          y: { suggestedMax: 30 },
+          tooltip: { callbacks: { ...titles, label: c => `${c.raw} Nafil pts` } }
+        })
+      });
+
+      drawBreakdownChart(win, t);
+      drawTimingChart(win, t);
+    }
+
+    function drawBreakdownChart(win, t) {
+      const sum = summarizeDays(win.dates);
+      setChartEmpty('breakdownChart', sum.due ? '' : 'Nothing logged in this period yet.');
+      const kinds = [
+        { label: 'Best (7–10)', color: CHART_COLORS.green, get: b => b.best },
+        { label: 'Mid (4–6)', color: CHART_COLORS.amber, get: b => b.mid },
+        { label: 'Late (2–3)', color: CHART_COLORS.rose, get: b => b.late },
+        { label: 'Qadha', color: CHART_COLORS.violet, get: b => b.qadha },
+        { label: 'Missed / not logged', color: CHART_COLORS.slate, get: b => b.missed + b.unlogged }
+      ];
+      const options = baseOptions(t, {
+        x: { stacked: true, beginAtZero: true, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.tick, precision: 0 } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: t.tick, autoSkip: false } },
+        tooltip: { displayColors: true, filter: c => c.raw > 0, callbacks: {
+          title: items => items.length ? FARD_PRAYERS[items[0].dataIndex].name : '',
+          label: c => ` ${c.dataset.label}: ${c.raw} day${c.raw === 1 ? '' : 's'}`
+        } }
+      });
+      options.indexAxis = 'y';
+      options.interaction = { mode: 'index', axis: 'y', intersect: false };
+      drawChart('breakdownChart', {
+        type: 'bar',
+        data: {
+          labels: FARD_PRAYERS.map(fp => {
+            const avg = sum.byPrayer[fp.id].avg;
+            return [fp.name, avg === null ? '--' : `avg ${avg.toFixed(1)}`];
+          }),
+          datasets: kinds.map(k => ({
+            label: k.label,
+            data: FARD_PRAYERS.map(fp => k.get(sum.byPrayer[fp.id])),
+            backgroundColor: k.color,
+            borderColor: t.surface,
+            borderWidth: { right: 2 },
+            borderSkipped: false,
+            maxBarThickness: 22
+          }))
+        },
+        options
+      });
+    }
+
+    /**
+     * Window start/end, the part of it that scores 7+, and the logged time, all in minutes on that day's clock
+     * (Isha runs past midnight, so those minutes go above 1440).
+     */
+    function getTimingPoint(prayerId, ds) {
+      const zip = getDayZip(ds);
+      const sched = getCachedDaySchedule(ds, zip);
+      if (!sched) return null;
+      const next = getCachedDaySchedule(getNextDateString(ds), zip);
+      const [start, end] = getWindowMinutes(prayerId, sched, next);
+      let zoneStart = null;
+      let zoneEnd = null;
+      for (let m = start; m < end; m += 3) {
+        if (computeTimeBasedScore(prayerId, minutesToHHMM(m), sched, next).score >= 7) {
+          if (zoneStart === null) zoneStart = m;
+          zoneEnd = m;
+        }
+      }
+      const p = peekDayLog(ds).prayers[prayerId];
+      const jumuah = prayerId === 'dhuhr' && isFridayDate(ds) && peekDayLog(ds).jumuah;
+      let at = null;
+      if (p.prayed && p.time && !jumuah) {
+        at = timeToMinutes(p.time);
+        if (prayerId === 'isha' && at < timeToMinutes(sched.maghrib)) at += 1440;
+      }
+      return { ds, start, end, zoneStart, zoneEnd, at, score: at === null ? null : getDayStats(ds).prayers[prayerId].score };
+    }
+
+    const WINDOW_END_NAMES = { fajr: 'sunrise', dhuhr: 'Asr', asr: 'Maghrib', maghrib: 'Isha', isha: 'Fajr' };
+
+    function describeMinutes(mins) {
+      const m = Math.round(Math.abs(mins));
+      if (m < 60) return `${m} min`;
+      return m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m / 60}h`;
+    }
+
+    function renderTimingTabs() {
+      document.getElementById('timingPrayerTabs').innerHTML = FARD_PRAYERS.map(fp => `
+        <button type="button" data-timing-prayer="${fp.id}" aria-pressed="${fp.id === timingPrayer}"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${fp.id === timingPrayer
+            ? 'bg-emerald-600 text-white'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'}">${fp.name}</button>`).join('');
+    }
+
+    function drawTimingChart(win, t) {
+      const name = FARD_PRAYERS.find(f => f.id === timingPrayer).name;
+      const start = getTrackStart();
+      const today = getLocalDateString(new Date());
+      const pts = win.dates
+        .filter(d => start && d >= start && d <= today)
+        .map(d => getTimingPoint(timingPrayer, d))
+        .filter(Boolean);
+      const logged = pts.filter(p => p.at !== null);
+      const summary = document.getElementById('timingSummary');
+      setChartEmpty('timingChart', logged.length ? '' : `No ${name} times logged in this period yet.`);
+      if (logged.length) {
+        const avgLeft = logged.reduce((a, p) => a + (p.end - p.at), 0) / logged.length;
+        const inZone = logged.filter(p => p.score >= 7).length;
+        summary.innerHTML = `On average you prayed ${name} <strong class="text-slate-700 dark:text-slate-200">${describeMinutes(avgLeft)} ${avgLeft >= 0 ? 'before' : 'after'} ${WINDOW_END_NAMES[timingPrayer]}</strong>. ${inZone} of ${logged.length} scored 7 or more.`;
+      } else {
+        summary.textContent = '';
+      }
+
+      const clock = m => format12Hour(minutesToHHMM(m));
+      const values = pts.flatMap(p => [p.start, p.end, p.at]).filter(v => v !== null);
+      const lo = values.length ? Math.min(...values) : 0;
+      const hi = values.length ? Math.max(...values) : 60;
+      const step = hi - lo > 480 ? 120 : hi - lo > 200 ? 60 : hi - lo > 100 ? 30 : 15;
+      const line = (data, extra = {}) => ({ data, borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false, ...extra });
+      const small = pts.length > 45;
+
+      const options = baseOptions(t, {
+        y: { beginAtZero: false, min: Math.floor((lo - 5) / step) * step, max: Math.ceil((hi + 5) / step) * step,
+          ticks: { color: t.tick, stepSize: step, callback: v => clock(v) } },
+        x: { offset: true },
+        tooltip: {
+          filter: c => c.datasetIndex === 4,
+          callbacks: {
+            title: items => items.length ? shortDate(pts[items[0].dataIndex].ds, true) : '',
+            label: c => {
+              const p = pts[c.dataIndex];
+              const left = p.end - p.at;
+              return [`Prayed ${clock(p.at)}${p.score === null ? '' : ` (${p.score}/10)`}`,
+                `${describeMinutes(left)} ${left >= 0 ? 'before' : 'after'} ${WINDOW_END_NAMES[timingPrayer]}`,
+                `Window ${clock(p.start)} – ${clock(p.end)}`];
+            }
+          }
+        }
+      });
+      drawChart('timingChart', {
+        type: 'line',
+        data: {
+          labels: pts.map(p => shortDate(p.ds)),
+          datasets: [
+            line(pts.map(p => p.start)),
+            line(pts.map(p => p.end), { fill: '-1', backgroundColor: t.dark ? 'rgba(148,163,184,0.13)' : 'rgba(100,116,139,0.12)' }),
+            line(pts.map(p => p.zoneStart)),
+            line(pts.map(p => p.zoneEnd), { fill: '-1', backgroundColor: t.dark ? 'rgba(16,185,129,0.26)' : 'rgba(16,185,129,0.24)' }),
+            {
+              data: pts.map(p => p.at),
+              showLine: false,
+              pointRadius: small ? 3 : 5,
+              pointHoverRadius: small ? 5 : 7,
+              pointBorderColor: t.surface,
+              pointBorderWidth: small ? 1 : 2,
+              pointBackgroundColor: pts.map(p => p.score === null ? CHART_COLORS.slate : p.score >= 7 ? CHART_COLORS.green : p.score >= 4 ? CHART_COLORS.amber : CHART_COLORS.rose)
+            }
+          ]
+        },
+        options
+      });
+    }
+
+    function drawSiyamCharts(win) {
+      if (typeof Chart === 'undefined') return;
+      const t = chartTheme();
+      const labels = win.buckets.map(b => b.label);
+      const titles = { title: items => items.length ? win.buckets[items[0].dataIndex].title : '' };
+      const count = (b, test) => b.dates.filter(d => appState.logs[d] && test(appState.logs[d].siyam)).length;
+      const fard = win.buckets.map(b => count(b, s => s.ramadanStatus === 'completed') * 100);
+      const nafil = win.buckets.map(b => count(b, s => s.nafilFasted) * 50);
+
+      setChartEmpty('siyamChart', [...fard, ...nafil].some(Boolean) ? '' : 'No fasts logged in this period yet.');
+      drawChart('siyamChart', {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Ramadan Fard', data: fard, backgroundColor: CHART_COLORS.green, borderRadius: 6, maxBarThickness: 28 },
+            { label: 'Nafil Siyam', data: nafil, backgroundColor: CHART_COLORS.amber, borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: baseOptions(t, {
+          y: { suggestedMax: 100 },
+          tooltip: { displayColors: true, filter: c => c.raw > 0, callbacks: { ...titles, label: c => ` ${c.dataset.label}: ${c.raw} pts` } }
+        })
+      });
+
+      const types = [...document.getElementById('nafilFastTypeSelect').options].map(o => o.value);
+      const byType = types.map(type => win.dates.filter(d => appState.logs[d]?.siyam.nafilFasted && appState.logs[d].siyam.nafilType === type).length);
+      setChartEmpty('siyamTypeChart', byType.some(Boolean) ? '' : 'No voluntary fasts logged in this period yet.');
+      const options = baseOptions(t, {
+        x: { beginAtZero: true, suggestedMax: 4, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.tick, precision: 0 } },
+        y: { grid: { display: false }, ticks: { color: t.tick, autoSkip: false } },
+        tooltip: { callbacks: { title: items => types[items[0].dataIndex], label: c => `${c.raw} fast${c.raw === 1 ? '' : 's'}` } }
+      });
+      options.indexAxis = 'y';
+      options.interaction = { mode: 'index', axis: 'y', intersect: false };
+      drawChart('siyamTypeChart', {
+        type: 'bar',
+        data: {
+          labels: types.map(x => x.replace(/ \(.*\)/, '').replace(' Sunnah', '')),
+          datasets: [{ data: byType, backgroundColor: CHART_COLORS.amber, borderRadius: 4, maxBarThickness: 16 }]
+        },
+        options
+      });
+    }
+
+    // =========================================================================
+    // 12. LIVE COUNTDOWN & CATCH-UP
+    // =========================================================================
+    /**
+     * Finds the prayer that is in right now (including last night's Isha before Fajr) and the next one.
+     */
+    function getNowInfo() {
+      const today = getLocalDateString(new Date());
+      const zip = getDayZip(today);
+      const sched = getCachedDaySchedule(today, zip);
+      if (!sched) return null;
+      const tomorrow = getCachedDaySchedule(getNextDateString(today), zip);
+      const now = getNowMinutes();
+
+      if (now < timeToMinutes(sched.fajr)) {
+        const yesterday = addDays(today, -1);
+        const prev = getCachedDaySchedule(yesterday, getDayZip(yesterday)) || sched;
+        return {
+          active: { id: 'isha', ds: yesterday, sched: prev, next: sched, now: now + 1440, end: timeToMinutes(sched.fajr) + 1440 },
+          next: { id: 'fajr', at: timeToMinutes(sched.fajr) }, now
+        };
+      }
+      let active = null;
+      let next = null;
+      FARD_PRAYERS.forEach(fp => {
+        const [start, end] = getWindowMinutes(fp.id, sched, tomorrow);
+        if (now >= start && now < end) active = { id: fp.id, ds: today, sched, next: tomorrow, now, end };
+        if (now < start && !next) next = { id: fp.id, at: start };
+      });
+      if (!next) next = { id: 'fajr', at: timeToMinutes((tomorrow || sched).fajr) + 1440 };
+      return { active, next, now };
+    }
+
+    function getPrayerAdvice(a) {
+      const scoreAt = m => computeTimeBasedScore(a.id, minutesToHHMM(m), a.sched, a.next).score;
+      const clock = m => format12Hour(minutesToHHMM(m));
+      const current = scoreAt(a.now);
+      let best = current;
+      let bestAt = a.now;
+      const firstBelow = limit => {
+        for (let m = a.now; m < a.end; m++) if (scoreAt(m) < limit) return m;
+        return a.end;
+      };
+      for (let m = a.now; m < a.end; m++) {
+        const s = scoreAt(m);
+        if (s > best) { best = s; bestAt = m; }
+      }
+      let text;
+      if (best > current) text = `Scores ${current}/10 now. The best time starts at ${clock(bestAt)} (${best}/10).`;
+      else if (current >= 7) text = `Scores ${current}/10 now. Pray by ${clock(firstBelow(7) - 1)} to stay in the green.`;
+      else if (current >= 4) text = `Scores ${current}/10 now. Pray by ${clock(firstBelow(4) - 1)}, before it turns red.`;
+      else text = `Pray now, before ${WINDOW_END_NAMES[a.id]} at ${clock(a.end)}.`;
+      return { current, text };
+    }
+
+    function renderNowStrip() {
+      const el = document.getElementById('nowStrip');
+      const info = getNowInfo();
+      if (!info) {
+        el.classList.add('hidden');
+        return;
+      }
+      const nameOf = id => FARD_PRAYERS.find(f => f.id === id).name;
+      const nextText = `${nameOf(info.next.id)} in ${describeMinutes(info.next.at - info.now)}, at ${format12Hour(minutesToHHMM(info.next.at))}`;
+      let tone = 'neutral';
+      let title;
+      let detail;
+      let button = '';
+
+      if (info.active) {
+        const a = info.active;
+        const log = peekDayLog(a.ds);
+        const p = log.prayers[a.id];
+        const friday = a.id === 'dhuhr' && isFridayDate(a.ds);
+        const done = p.prayed || p.qadha || p.missed || (friday && log.jumuah);
+        if (done) {
+          tone = p.prayed || log.jumuah ? 'green' : 'neutral';
+          title = `${friday && log.jumuah ? "Jumu'ah" : nameOf(a.id)} is logged${p.prayed || log.jumuah ? '. Alhamdulillah!' : ''}`;
+          detail = `Next: ${nextText}`;
+        } else {
+          const advice = getPrayerAdvice(a);
+          const left = a.end - a.now;
+          tone = left <= 30 ? 'red' : scoreToTone(advice.current);
+          title = `${friday ? "Jumu'ah / Dhuhr" : a.id === 'isha' && a.now >= 1440 ? "Last night's Isha" : nameOf(a.id)}: ${describeMinutes(left)} left`;
+          detail = advice.text;
+          if (!friday) {
+            button = `<button type="button" data-log-now="${a.id}" data-log-date="${a.ds}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition">I just prayed ${nameOf(a.id)}</button>`;
+          }
+        }
+      } else {
+        title = `Next: ${nextText}`;
+        detail = 'Get ready early: make wudu before the time comes in.';
+      }
+
+      const palette = getTonePalette(tone);
+      el.className = `mb-3 px-4 py-3 rounded-xl border ${palette.badgeBg} flex flex-col sm:flex-row sm:items-center justify-between gap-3`;
+      el.innerHTML = `
+        <div class="flex items-start gap-3">
+          <span class="w-2.5 h-2.5 rounded-full ${palette.dot} ${info.active ? 'live-pulse-dot' : ''} shrink-0 mt-1.5"></span>
+          <div>
+            <p class="text-sm font-bold text-slate-900 dark:text-white">${title}</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">${detail}</p>
+          </div>
+        </div>${button}`;
+    }
+
+    function renderCatchUp() {
+      const card = document.getElementById('catchUpCard');
+      const start = getTrackStart();
+      const items = [];
+      if (start) {
+        for (let i = -1; i >= -7; i--) {
+          const d = addDays(getLocalDateString(new Date()), i);
+          if (d < start) break;
+          const s = getDayStats(d);
+          FARD_PRAYERS.filter(fp => s.prayers[fp.id].kind === 'unlogged').forEach(fp => items.push({ d, name: fp.name }));
+        }
+      }
+      card.classList.toggle('hidden', !items.length);
+      document.getElementById('catchUpList').innerHTML = items.slice(0, 8).map(x => `
+        <button type="button" data-goto="${x.d}" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-semibold transition">
+          ${x.name}, ${parseDateString(x.d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+        </button>`).join('') + (items.length > 8 ? `<span class="text-slate-500 dark:text-slate-400 py-1">+${items.length - 8} more</span>` : '');
+    }
+
+    /**
+     * Opens the page on the prayer that is due: the one in now, or the next one if it is already logged.
+     * Stays in place while the page finishes loading and lets go as soon as the user touches anything.
+     */
+    const DUE_JUMP_MS = 8000;
+    const LONG_AWAY_MS = 15 * 60 * 1000;
+    let dueJumpUntil = 0;
+    let hiddenSince = 0;
+
+    function getDueElement() {
+      const info = getNowInfo();
+      if (!info) return null;
+      let id = info.next.id;
+      if (info.active) {
+        const a = info.active;
+        const log = peekDayLog(a.ds);
+        const p = log.prayers[a.id];
+        const jumuahDone = a.id === 'dhuhr' && isFridayDate(a.ds) && log.jumuah;
+        if (!p.prayed && !p.qadha && !p.missed && !jumuahDone) {
+          // Last night's Isha belongs to yesterday: the countdown at the top has its log button
+          if (a.ds !== getLocalDateString(new Date())) return document.getElementById('nowStrip');
+          id = a.id;
+        } else if (info.next.at >= 1440) {
+          id = a.id; // everything after this is tomorrow
+        }
+      }
+      if (id === 'dhuhr' && isFridayDate(getLocalDateString(new Date()))) return document.getElementById('jumuahCard');
+      return document.querySelector(`[data-card="${id}"]`);
+    }
+
+    function keepDuePrayerInView() {
+      if (Date.now() > dueJumpUntil) return;
+      if (appState.selectedDate !== getLocalDateString(new Date())) return;
+      if (document.getElementById('salatSection').classList.contains('hidden')) return;
+      const el = getDueElement();
+      if (!el) return;
+      const headerHeight = document.querySelector('header').offsetHeight;
+      window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerHeight - 12));
+    }
+
+    function startDueJump() {
+      dueJumpUntil = Date.now() + DUE_JUMP_MS;
+      keepDuePrayerInView();
+    }
+
+    function setupDueJump() {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type => {
+        window.addEventListener(type, () => { dueJumpUntil = 0; }, { passive: true, capture: true });
+      });
+      if ('ResizeObserver' in window) {
+        const observer = new ResizeObserver(keepDuePrayerInView);
+        observer.observe(document.getElementById('salatSection'));
+        observer.observe(document.querySelector('header'));
+      }
+      startDueJump();
+    }
+
+    /**
+     * Runs every 30 seconds and whenever the app comes back to the foreground.
+     */
+    let knownToday = getLocalDateString(new Date());
+    function liveTick() {
+      const today = getLocalDateString(new Date());
+      if (today !== knownToday) {
+        if (appState.selectedDate === knownToday) appState.selectedDate = today;
+        knownToday = today;
+        renderAll();
+        return;
+      }
+      renderNowStrip();
+      refreshLiveColorsOnly();
+    }
+
+    // =========================================================================
+    // 13. AI SPIRITUAL COACH
     // =========================================================================
     function updateAiCoach(notify = false) {
-      const dates = getLast7DaysDates();
-      let totalFard = 0;
-      let totalNafil = 0;
-      let jamaahCount = 0;
-      let prayedCount = 0;
-      let qadhaOrMissed = 0;
+      const today = getLocalDateString(new Date());
+      const dates = listDates(addDays(today, -6), today);
+      const week = summarizeDays(dates);
+      const congregationPct = week.prayed ? Math.round((week.congregation / week.prayed) * 100) : 0;
+      const avg = week.avgFard;
 
-      dates.forEach(ds => {
-        const log = getDayLog(ds);
-        const schedToday = getCachedDaySchedule(ds, appState.zipCode);
-        const schedTomorrow = getCachedDaySchedule(getNextDateString(ds), appState.zipCode);
-        totalFard += calculateDayFardTotal(log, schedToday, schedTomorrow);
-        totalNafil += calculateDayNafilTotal(log);
+      document.getElementById('aiAvgScore').textContent = avg === null ? '-- / 50' : `${avg.toFixed(1)} / 50`;
+      document.getElementById('aiJamaahRate').textContent = `${congregationPct}%`;
+      document.getElementById('aiNafilTotal').textContent = `${week.nafil} pts`;
 
-        FARD_PRAYERS.forEach(fp => {
-          const p = log.prayers[fp.id];
-          if (p.prayed || (fp.id === 'dhuhr' && log.jumuah)) {
-            prayedCount++;
-            if (p.jamaah || p.masjid || (fp.id === 'dhuhr' && log.jumuah)) jamaahCount++;
-          }
-          if (p.qadha || p.missed) qadhaOrMissed++;
-        });
-      });
-
-      const avgFard = (totalFard / 7).toFixed(1);
-      const jamaahPct = prayedCount > 0 ? Math.round((jamaahCount / prayedCount) * 100) : 0;
-
-      document.getElementById('aiAvgScore').textContent = `${avgFard} / 50`;
-      document.getElementById('aiJamaahRate').textContent = `${jamaahPct}%`;
-      document.getElementById('aiNafilTotal').textContent = `${totalNafil} pts`;
-
-      const currentSched = getCachedDaySchedule(appState.selectedDate, appState.zipCode);
-      const nextSched = getCachedDaySchedule(getNextDateString(appState.selectedDate), appState.zipCode);
-      const thirds = getNightThirds(currentSched, nextSched);
-      const asrWin = getAsrBestWindow(currentSched);
-
-      let strength = '';
-      let focus = '';
-      let sunnahTip = '';
-
-      if (Number(avgFard) >= 40) {
-        strength = `Masha'Allah! Your 7-day average of <strong>${avgFard}/50</strong> reflects strong discipline in guarding your daily prayers near their best ISNA/Shafi'i windows.`;
-      } else if (Number(avgFard) >= 25) {
-        strength = `Steady momentum at <strong>${avgFard}/50</strong>. Keep anchoring your daily routine around the five Adhans—even praying before the window ends earns at least <strong>2/10</strong> (ahead of Qadha at 1/10).`;
+      const tips = [];
+      if (avg === null) {
+        tips.push(['text-emerald-400', 'Log a full day of prayers and your first reflection will appear here, in sha Allah.']);
+      } else if (avg >= 40) {
+        tips.push(['text-emerald-400', `Masha'Allah! Your 7-day average of <strong>${avg.toFixed(1)}/50</strong> shows real discipline in guarding your prayers near their best times.`]);
       } else {
-        strength = `Every prayer you log is a step closer to Allah. Your 7-day average is <strong>${avgFard}/50</strong>—begin by protecting each Fard prayer on time (at least <strong>2/10</strong> on time vs. 1/10 Qadha).`;
+        tips.push(['text-emerald-400', `You prayed <strong>${week.onTime} of ${week.due}</strong> prayers inside their window in the last 7 days, averaging <strong>${avg.toFixed(1)}/50</strong>. The next step is praying them earlier.`]);
       }
 
-      if (qadhaOrMissed > 0) {
-        focus = `You recorded <strong>${qadhaOrMissed}</strong> Qadha or missed prayer(s) in the last 7 days. Set a reminder 10 minutes before Sunrise (Fajr end) and Maghrib (Asr end) so no window passes unprayed.`;
-      } else if (jamaahPct < 60 && asrWin && thirds) {
-        focus = `Your Masjid/Jama'ah rate is <strong>${jamaahPct}%</strong>. For Asr, aim around <strong>${asrWin.bestStartLabel} – ${asrWin.bestEndLabel}</strong> (~1 hr before Maghrib) for 9/10 while staying clear of Hanafi doubt, and for Isha aim for the <strong>2nd third of the night (${thirds.secondThirdStartLabel} – ${thirds.secondThirdEndLabel})</strong>.`;
-      } else {
-        focus = `Outstanding <strong>${jamaahPct}%</strong> congregation rate! Guarding Jama'ah at the Masjid brings immense barakah to your day.`;
+      const focus = getFocusTip(week, dates);
+      if (focus) tips.push(['text-amber-400', focus]);
+
+      if (week.qadha + week.missed > 0) {
+        tips.push(['text-rose-300', `<strong>${week.qadha + week.missed}</strong> prayer${week.qadha + week.missed === 1 ? ' was' : 's were'} Qadha or missed this week. A reminder 30 minutes before the window closes is the easiest fix.`]);
+      } else if (week.due && congregationPct < 40) {
+        tips.push(['text-rose-300', `<strong>${congregationPct}%</strong> of your prayers were at the Masjid or in Jama'ah. Pick one fixed prayer a week to pray in Jama'ah: together with the Masjid it scores a full 10/10.`]);
+      } else if (week.due) {
+        tips.push(['text-rose-300', `<strong>${congregationPct}%</strong> of your prayers were at the Masjid or in Jama'ah. May Allah put barakah in it.`]);
       }
 
-      if (totalNafil < 35) {
-        sunnahTip = `Try adding <strong>2 rak'ah</strong> of Salat al-Duha after sunrise or 2 rak'ah of Rawatib (<strong>+5 Nafil pts per 2 rak'ah</strong>, not per single rak'ah) to surround your Fard prayers with light.`;
+      if (week.avgSunnah === null) {
+        tips.push(['text-teal-300', "Start the 12 Sunnah small: the <strong>2 rak'ahs before Fajr</strong> every day, then add the two after Maghrib."]);
+      } else if (week.avgSunnah < 12) {
+        tips.push(['text-teal-300', `You average <strong>${round1(week.avgSunnah)} of 12</strong> Sunnah rak'ahs a day. Adding one more pair to the same prayer each day is how it becomes a habit.`]);
       } else {
-        sunnahTip = `Beautiful consistency with <strong>${totalNafil} Nafil points</strong> (5 pts per 2 rak'ah) earned over the past 7 days!`;
+        tips.push(['text-teal-300', `All <strong>12 Sunnah rak'ahs</strong>, every day this week. Masha'Allah!`]);
       }
 
       document.getElementById('aiCoachOutput').innerHTML = `
         <div class="space-y-2.5">
-          <div class="flex items-start gap-2">
-            <span class="text-emerald-400 font-bold">&#10022;</span>
-            <p>${strength}</p>
-          </div>
-          <div class="flex items-start gap-2">
-            <span class="text-amber-400 font-bold">&#10022;</span>
-            <p>${focus}</p>
-          </div>
-          <div class="flex items-start gap-2">
-            <span class="text-teal-300 font-bold">&#10022;</span>
-            <p>${sunnahTip}</p>
-          </div>
-        </div>
-      `;
+          ${tips.map(([color, text]) => `
+            <div class="flex items-start gap-2">
+              <span class="${color} font-bold">&#10022;</span>
+              <p>${text}</p>
+            </div>`).join('')}
+        </div>`;
 
       if (notify) {
         showToast('AI Spiritual Coach reflection updated', 'success');
       }
     }
 
+    /**
+     * Picks the lowest-scoring prayer of the week and works out how much earlier would raise its score.
+     */
+    function getFocusTip(week, dates) {
+      const weakest = FARD_PRAYERS
+        .map(fp => ({ ...fp, ...week.byPrayer[fp.id] }))
+        .filter(x => x.count >= 3)
+        .sort((a, b) => a.avg - b.avg)[0];
+      if (!weakest) return '';
+      if (weakest.avg >= 7) return `Every prayer averages 7 or more this week. Keep protecting <strong>${weakest.name}</strong>, your lowest at ${weakest.avg.toFixed(1)}/10.`;
+
+      const intro = `<strong>${weakest.name}</strong> is your biggest opportunity, averaging <strong>${weakest.avg.toFixed(1)}/10</strong>.`;
+      const pts = dates.map(d => getTimingPoint(weakest.id, d)).filter(p => p && p.at !== null);
+      const today = getLocalDateString(new Date());
+      const zip = getDayZip(today);
+      const sched = getCachedDaySchedule(today, zip);
+      const next = getCachedDaySchedule(getNextDateString(today), zip);
+      if (!pts.length || !sched) return intro;
+
+      const clock = m => format12Hour(minutesToHHMM(m));
+      const scoreAt = m => computeTimeBasedScore(weakest.id, minutesToHHMM(m), sched, next).score;
+      if (weakest.id === 'asr') {
+        const w = getAsrBestWindow(sched);
+        return w ? `${intro} Aim for <strong>${w.bestStartLabel} – ${w.bestEndLabel}</strong> today for 9/10.` : intro;
+      }
+      if (weakest.id === 'isha') {
+        const n = getNightThirds(sched, next);
+        return n ? `${intro} Aim for <strong>${n.secondThirdStartLabel} – ${n.secondThirdEndLabel}</strong> tonight for 9/10.` : intro;
+      }
+
+      const [start, end] = getWindowMinutes(weakest.id, sched, next);
+      const left = pts.reduce((a, p) => a + (p.end - p.at), 0) / pts.length;
+      const usual = Math.round(end - left);
+      const now = scoreAt(usual);
+      for (let shift = 15; usual - shift > start; shift += 5) {
+        const s = scoreAt(usual - shift);
+        if (s >= now + 2) {
+          return `${intro} You usually pray it about ${describeMinutes(left)} ${left >= 0 ? 'before' : 'after'} ${WINDOW_END_NAMES[weakest.id]}. Praying <strong>${shift} minutes earlier</strong> (around ${clock(usual - shift)}) lifts it from ${now} to <strong>${s}/10</strong>.`;
+        }
+      }
+      return `${intro} Try to pray it as soon as it comes in, at ${clock(start)}.`;
+    }
+
     // =========================================================================
-    // 11. EVENT LISTENERS
+    // 14. EVENT LISTENERS
     // =========================================================================
     function bindEvents() {
       const toggleTheme = () => {
         const html = document.documentElement;
         html.classList.toggle('dark');
         appState.theme = html.classList.contains('dark') ? 'dark' : 'light';
-        saveState();
-        updateCharts();
+        saveState(true);
+        updateTrends();
       };
       document.getElementById('themeToggleDesktop').addEventListener('click', toggleTheme);
       document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
@@ -2509,7 +3714,10 @@
             appState.zipCode = HOME_ZIP;
             appState.selectedDate = getLocalDateString(new Date());
             appState.logs = {};
-            saveState();
+            appState.clearedAt = Date.now();
+            appState.settingsAt = Date.now();
+            saveState(true);
+            if (activeRoomRef) pushLocalToCloud(true);
             renderAll();
             showToast('Logs cleared', 'info');
           }
@@ -2541,10 +3749,23 @@
 
       document.getElementById('zipInput').addEventListener('change', (e) => {
         const val = e.target.value.trim() || HOME_ZIP;
-        appState.zipCode = val;
-        saveState();
+        const ds = appState.selectedDate;
+        const isPastDay = getDayDiffFromToday(ds) < 0;
+        const hasLog = appState.logs[ds] && !isDayEmpty(appState.logs[ds]);
+
+        // The ZIP belongs to the day on screen. Changing it on a past day leaves today and other days alone.
+        if (!isPastDay) {
+          appState.zipCode = val;
+          saveSettings();
+        }
+        if (isPastDay || hasLog) {
+          getDayLog(ds).zip = val;
+          saveDay(ds);
+        }
         renderAll();
-        if (val !== HOME_ZIP) {
+        if (isPastDay) {
+          showToast(`ZIP ${val} set for ${shortDate(ds)} only`, 'info');
+        } else if (val !== HOME_ZIP) {
           showToast(`Travel Mode activated for ZIP ${val}`, 'warning');
         } else {
           showToast('Returned to Home ZIP 53719 (Madison, WI)', 'success');
@@ -2564,7 +3785,7 @@
         tabSiyamBtn.className = inactiveTabCls;
         salatSection.classList.remove('hidden');
         siyamSection.classList.add('hidden');
-        updateCharts();
+        updateTrends();
       });
 
       tabSiyamBtn.addEventListener('click', () => {
@@ -2572,33 +3793,27 @@
         tabSalatBtn.className = inactiveTabCls;
         siyamSection.classList.remove('hidden');
         salatSection.classList.add('hidden');
-        updateCharts();
+        updateTrends();
       });
 
       document.getElementById('combineDhuhrAsrCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.combineDhuhrAsr = e.target.checked;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
       document.getElementById('combineMaghribIshaCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.combineMaghribIsha = e.target.checked;
-        saveState();
-        renderAll();
-      });
-
-      document.getElementById('forceFridayToggle').addEventListener('change', (e) => {
-        appState.forceFriday = e.target.checked;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
       document.getElementById('jumuahCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.jumuah = e.target.checked;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
         if (e.target.checked) {
           showToast("Jumu'ah logged! 10/10 points awarded.", 'success');
@@ -2612,8 +3827,10 @@
 
         const dayLog = getDayLog(appState.selectedDate);
         const p = dayLog.prayers[prayerId];
-        const todaySched = getCachedDaySchedule(appState.selectedDate, appState.zipCode);
-        const defaultLogTime = getDayDiffFromToday(appState.selectedDate) === 0
+        const todaySched = getCachedDaySchedule(appState.selectedDate, getDayZip(appState.selectedDate));
+        const isToday = getDayDiffFromToday(appState.selectedDate) === 0;
+        const wasPrayed = p.prayed;
+        const defaultLogTime = isToday
           ? getCurrentHHMM()
           : (todaySched?.[prayerId] || getCurrentHHMM());
 
@@ -2650,12 +3867,56 @@
             p.missed = false;
           }
 
-          saveState();
+          saveDay(appState.selectedDate);
           renderAll();
+          if (!isToday && p.prayed && !wasPrayed) {
+            showToast('Logged at the start time. Set the time you actually prayed.', 'info');
+          }
         } else if (target.classList.contains('prayer-time-input')) {
           p.time = target.value;
-          saveState();
+          saveDay(appState.selectedDate);
           renderAll();
+        }
+      });
+
+      document.getElementById('sunnahGrid').addEventListener('change', (e) => {
+        const id = e.target.dataset.sunnah;
+        if (!id) return;
+        const dayLog = getDayLog(appState.selectedDate);
+        dayLog.sunnah[id] = e.target.checked;
+        saveDay(appState.selectedDate);
+        renderAll();
+        if (e.target.checked && getSunnahRakahs(peekDayLog(appState.selectedDate)) === 12) {
+          showToast("All 12 Sunnah rak'ahs today. Masha'Allah!", 'success');
+        }
+      });
+
+      // Graph range, prayer picker, jump-to-day and quick log buttons
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-trend-range],[data-trend-shift],[data-timing-prayer],[data-goto],[data-log-now]');
+        if (!btn) return;
+        const d = btn.dataset;
+        if (d.trendRange) {
+          appState.trendRange = d.trendRange;
+          trendOffset = 0;
+          saveState(true);
+          updateTrends();
+        } else if (d.trendShift) {
+          trendOffset = Math.min(0, trendOffset + Number(d.trendShift));
+          updateTrends();
+        } else if (d.timingPrayer) {
+          timingPrayer = d.timingPrayer;
+          updateTrends();
+        } else if (d.goto) {
+          appState.selectedDate = d.goto;
+          renderAll();
+          document.getElementById('fardPrayersContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (d.logNow) {
+          const p = getDayLog(d.logDate).prayers[d.logNow];
+          Object.assign(p, { prayed: true, time: getCurrentHHMM(), qadha: false, missed: false });
+          saveDay(d.logDate);
+          renderAll();
+          showToast(`${FARD_PRAYERS.find(f => f.id === d.logNow).name} logged at ${format12Hour(p.time)}. May Allah accept it.`, 'success');
         }
       });
 
@@ -2664,7 +3925,7 @@
           const id = e.target.dataset.nafil;
           const dayLog = getDayLog(appState.selectedDate);
           dayLog.nafil[id] = e.target.checked;
-          saveState();
+          saveDay(appState.selectedDate);
           renderAll();
         }
       });
@@ -2672,21 +3933,21 @@
       document.getElementById('extraNafilCount').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.nafil.extraCount = Math.max(0, parseInt(e.target.value, 10) || 0);
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
       document.getElementById('incNafilBtn').addEventListener('click', () => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.nafil.extraCount = (Number(dayLog.nafil.extraCount) || 0) + 1;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
       document.getElementById('decNafilBtn').addEventListener('click', () => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.nafil.extraCount = Math.max(0, (Number(dayLog.nafil.extraCount) || 0) - 1);
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
@@ -2697,7 +3958,7 @@
       const setRamadanStatus = (status) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.ramadanStatus = status;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       };
       document.getElementById('ramadanStatusNone').addEventListener('click', () => setRamadanStatus('none'));
@@ -2713,14 +3974,14 @@
       document.getElementById('missedFastPaidCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.missedPaid = e.target.checked;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
       });
 
       document.getElementById('nafilFastCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.nafilFasted = e.target.checked;
-        saveState();
+        saveDay(appState.selectedDate);
         renderAll();
         if (e.target.checked) {
           showToast('Voluntary Nafil fast logged (+50 Nafil pts)', 'success');
@@ -2730,12 +3991,12 @@
       document.getElementById('nafilFastTypeSelect').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
         dayLog.siyam.nafilType = e.target.value;
-        saveState();
+        saveDay(appState.selectedDate);
       });
 
       document.getElementById('fidyahRateInput').addEventListener('change', (e) => {
         appState.fidyahRate = Math.max(1, Number(e.target.value) || 15);
-        saveState();
+        saveSettings();
         renderAll();
       });
 
@@ -2744,7 +4005,7 @@
           const targetDate = e.target.dataset.ledgerDate;
           const log = getDayLog(targetDate);
           log.siyam.missedPaid = e.target.checked;
-          saveState();
+          saveDay(targetDate);
           renderAll();
         }
       });
@@ -2812,7 +4073,7 @@
     }
 
     // =========================================================================
-    // 12. BOOTSTRAP APPLICATION
+    // 15. BOOTSTRAP APPLICATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       initFirebase();
@@ -2826,10 +4087,29 @@
 
       bindEvents();
       renderAll();
+      setupDueJump();
 
-      // Update active prayer square live color & progress bar every 30 seconds
+      // Update the countdown, active prayer color & progress bar every 30 seconds and when the app is reopened
       if (liveIndicatorInterval) clearInterval(liveIndicatorInterval);
-      liveIndicatorInterval = setInterval(refreshLiveColorsOnly, 30000);
+      liveIndicatorInterval = setInterval(liveTick, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          hiddenSince = Date.now();
+          return;
+        }
+        // Back after a while, or on a new day: return to today and the prayer that is due
+        const today = getLocalDateString(new Date());
+        const longAway = hiddenSince && Date.now() - hiddenSince > LONG_AWAY_MS;
+        if (longAway || today !== knownToday) {
+          knownToday = today;
+          if (appState.selectedDate !== today) {
+            appState.selectedDate = today;
+            renderAll();
+          }
+          startDueJump();
+        }
+        liveTick();
+      });
 
       const savedRoomId = localStorage.getItem(ROOM_STORAGE_KEY);
       if (savedRoomId && savedRoomId.length >= 12) {
