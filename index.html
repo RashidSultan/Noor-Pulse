@@ -222,7 +222,7 @@
                 <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
                   NoorPulse
                 </h1>
-                <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <span class="max-[420px]:hidden text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                   Shafi'i
                 </span>
               </div>
@@ -789,6 +789,8 @@
             </p>
           </div>
 
+          <div id="nafilDayHint" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70"></div>
+
           <div class="space-y-3 pt-1">
             <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-amber-500 transition select-none">
               <div class="flex items-center gap-3">
@@ -811,10 +813,32 @@
                 <option value="Six Days of Shawwal">Six Days of Shawwal</option>
                 <option value="Day of Arafah (9th Dhul Hijjah)">Day of Arafah (9th Dhul Hijjah)</option>
                 <option value="Day of Ashura (9th/10th Muharram)">Day of Ashura (9th/10th Muharram)</option>
+                <option value="First Nine Days of Dhul Hijjah">First Nine Days of Dhul Hijjah</option>
+                <option value="Muharram Voluntary Fast">Muharram Voluntary Fast</option>
+                <option value="Sha'ban Voluntary Fast">Sha'ban Voluntary Fast</option>
+                <option value="Sacred Month Voluntary Fast">Sacred Month Fast (Rajab, Dhul Qa'dah, Dhul Hijjah)</option>
                 <option value="General Voluntary Fast">General Voluntary Fast</option>
               </select>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Siyam by Islamic month -->
+      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="calendar-days" class="w-5 h-5 text-teal-500"></i>
+              <span>Siyam by Islamic Month</span>
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Every fast you log is counted in its Hijri month automatically. Pick a month to see its best days.</p>
+          </div>
+          <div id="hijriYearNav" class="flex items-center gap-1 p-0.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 self-start sm:self-auto"></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div id="hijriMonthPanel" class="lg:col-span-6 min-w-0 space-y-3"></div>
+          <div id="hijriMonthTiles" class="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-2.5 content-start min-w-0"></div>
         </div>
       </div>
 
@@ -969,6 +993,7 @@
       settingsAt: 0,
       clearedAt: 0,
       logsRoomId: '',
+      hijriAdjust: {}, // moon-sighting correction in days, per Hijri month: { '1448-7': 1 }
       geoCache: { ...BUILTIN_ZIPS },
       monthlyCache: {},
       logs: {}
@@ -1013,25 +1038,11 @@
       const gregorian = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-      let hijri = (daySchedule && daySchedule.hijriText) ? daySchedule.hijriText : '';
-      if (!hijri) {
-        try {
-          hijri = new Intl.DateTimeFormat('en-TN-u-ca-islamic-umalqura', {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-          }).format(d);
-        } catch (e1) {
-          try {
-            hijri = new Intl.DateTimeFormat('en-u-ca-islamic', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric'
-            }).format(d);
-          } catch (e2) {
-            hijri = 'Islamic Hijri Date';
-          }
-        }
+      let hijri = '';
+      try {
+        hijri = formatHijri(dateStr);
+      } catch (e) {
+        hijri = (daySchedule && daySchedule.hijriText) || 'Islamic Hijri Date';
       }
 
       return { dayOfWeek, gregorian, shortDate, hijri, isFriday: d.getDay() === 5 };
@@ -1318,7 +1329,13 @@
       saveState();
     }
 
-    /** Call after changing the ZIP or Fidyah rate. */
+    function normalizeHijriAdjust(raw) {
+      return Object.fromEntries(Object.entries(raw || {})
+        .filter(([k, v]) => /^\d{4}-\d{1,2}$/.test(k) && [-2, -1, 1, 2].includes(Number(v)))
+        .map(([k, v]) => [k, Number(v)]));
+    }
+
+    /** Call after changing the ZIP, Fidyah rate or moon-sighting correction. */
     function saveSettings() {
       appState.settingsAt = Date.now();
       settingsDirty = true;
@@ -1339,6 +1356,7 @@
             appState.settingsAt = Number(parsed.settingsAt) || 0;
             appState.clearedAt = Number(parsed.clearedAt) || 0;
             appState.logsRoomId = parsed.logsRoomId || '';
+            appState.hijriAdjust = normalizeHijriAdjust(parsed.hijriAdjust);
             appState.geoCache = { ...BUILTIN_ZIPS, ...(parsed.geoCache || {}) };
             appState.monthlyCache = parsed.monthlyCache || {};
             appState.logs = normalizeLogsMap(parsed.logs);
@@ -1443,6 +1461,7 @@
         zipCode: appState.zipCode,
         theme: appState.theme,
         fidyahRate: appState.fidyahRate,
+        hijriAdjust: appState.hijriAdjust,
         settingsAt: appState.settingsAt || 1,
         clearedAt: appState.clearedAt || 0,
         logs: compactLogs(appState.logs),
@@ -1470,6 +1489,7 @@
       if (withSettings) {
         updates.zipCode = appState.zipCode;
         updates.fidyahRate = appState.fidyahRate;
+        updates.hijriAdjust = appState.hijriAdjust;
         updates.settingsAt = appState.settingsAt || 1;
       }
       dirtyDays.clear();
@@ -1547,7 +1567,7 @@
         }
       });
 
-      const before = JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate]);
+      const before = JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate, appState.hijriAdjust]);
       appState.logs = merged;
       appState.clearedAt = cleared;
 
@@ -1555,6 +1575,7 @@
       if (replace || !appState.settingsAt || remoteSettingsAt > appState.settingsAt) {
         appState.zipCode = roomZip;
         if (remote.fidyahRate) appState.fidyahRate = Number(remote.fidyahRate) || 15;
+        if (remote.settingsAt) appState.hijriAdjust = normalizeHijriAdjust(remote.hijriAdjust);
         appState.settingsAt = remoteSettingsAt;
       } else if (appState.settingsAt > remoteSettingsAt) {
         settingsDirty = true;
@@ -1562,7 +1583,7 @@
 
       appState.updatedAt = Math.max(appState.updatedAt || 0, roomAt);
       saveState(true);
-      return JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate]) !== before;
+      return JSON.stringify([compactLogs(appState.logs), appState.zipCode, appState.fidyahRate, appState.hijriAdjust]) !== before;
     }
 
     async function pullCloudToLocal() {
@@ -2583,7 +2604,12 @@
       }
 
       document.getElementById('nafilFastCheckbox').checked = !!dayLog.siyam.nafilFasted;
-      document.getElementById('nafilFastTypeSelect').value = dayLog.siyam.nafilType || 'Monday / Thursday Sunnah';
+      // Until a fast is logged, the type follows what the day is best known for
+      document.getElementById('nafilFastTypeSelect').value = !dayLog.siyam.nafilFasted && dayLog.siyam.nafilType === DEFAULT_FAST_TYPE
+        ? getFastInfo(dayLog.date).type
+        : dayLog.siyam.nafilType;
+      renderNafilDayHint(dayLog.date);
+      renderHijriSection();
       document.getElementById('fidyahRateInput').value = appState.fidyahRate;
 
       let completedRamadan = 0;
@@ -2643,6 +2669,267 @@
           `;
         }).join('');
       }
+    }
+
+    // =========================================================================
+    // HIJRI CALENDAR & RECOMMENDED FASTS
+    // =========================================================================
+    const SACRED_NOTE = 'One of the four sacred months, when extra voluntary fasting is recommended. ';
+    const USUAL_NOTE = 'The regular Sunnah fasts apply: Mondays, Thursdays and the White Days (13th to 15th).';
+    const HIJRI_MONTHS = [
+      { name: 'Muharram', tag: 'Best after Ramadan', top: true, source: 'Muslim 1162, 1163',
+        note: 'The best voluntary fasting after Ramadan is in this month. Fasting Ashura (the 10th) expiates the past year; add the 9th with it.' },
+      { name: 'Safar', note: USUAL_NOTE },
+      { name: "Rabi' al-Awwal", note: USUAL_NOTE },
+      { name: "Rabi' al-Thani", note: USUAL_NOTE },
+      { name: 'Jumada al-Ula', note: USUAL_NOTE },
+      { name: 'Jumada al-Akhirah', note: USUAL_NOTE },
+      { name: 'Rajab', tag: 'Sacred month', top: true, source: "Majority view, including Shafi'i",
+        note: SACRED_NOTE + 'No single day of Rajab has its own authentic reward, so any day you can manage counts. The White Days, Mondays and Thursdays are a good place to start.' },
+      { name: "Sha'ban", tag: 'Prophet ﷺ fasted it most', top: true, source: 'Bukhari 1969',
+        note: "Outside Ramadan, the Prophet ﷺ fasted in no month more than this one. Start in the first half: in the Shafi'i view you don't begin extra fasting after the 15th unless it is already your habit." },
+      { name: 'Ramadan', tag: 'Fard', top: true, note: 'Obligatory fasting all month. Log these days in the Ramadan Fard card.' },
+      { name: 'Shawwal', tag: 'Six days', top: true, source: 'Muslim 1164',
+        note: 'Fasting Ramadan and then any six days of Shawwal is like fasting the whole year. No fasting on the 1st (Eid al-Fitr).' },
+      { name: "Dhul Qa'dah", tag: 'Sacred month', top: true, note: SACRED_NOTE + USUAL_NOTE },
+      { name: 'Dhul Hijjah', tag: 'First 9 days', top: true, source: 'Muslim 1162, Abu Dawud',
+        note: 'Fast the first nine days, above all Arafah (the 9th): it expiates the past year and the coming one, for those not on Hajj. No fasting from the 10th to the 13th.' }
+    ];
+    const DEFAULT_FAST_TYPE = 'Monday / Thursday Sunnah';
+
+    const hijriBaseCache = new Map();
+    const hijriFormatter = (() => {
+      for (const cal of ['islamic-umalqura', 'islamic-civil', 'islamic']) {
+        try {
+          const f = new Intl.DateTimeFormat(`en-u-ca-${cal}-nu-latn`, { day: 'numeric', month: 'numeric', year: 'numeric' });
+          if (f.resolvedOptions().calendar.startsWith('islamic')) return f;
+        } catch (e) { /* try the next calendar */ }
+      }
+      return null;
+    })();
+
+    /** Umm al-Qura date, before any moon-sighting correction. */
+    function getHijriBase(ds) {
+      if (!hijriBaseCache.has(ds)) {
+        const d = parseDateString(ds);
+        d.setHours(12);
+        const parts = {};
+        hijriFormatter.formatToParts(d).forEach(p => { parts[p.type] = parseInt(p.value, 10); });
+        hijriBaseCache.set(ds, { y: parts.year, m: parts.month, d: parts.day });
+      }
+      return hijriBaseCache.get(ds);
+    }
+
+    function shiftHijriMonth(y, m, n) {
+      const i = y * 12 + (m - 1) + n;
+      return { y: Math.floor(i / 12), m: (i % 12) + 1 };
+    }
+
+    /** First day of a Hijri month, including the user's moon-sighting correction for that month. */
+    function getHijriMonthStart(y, m) {
+      const cacheKey = `start_${y}-${m}`;
+      if (!hijriBaseCache.has(cacheKey)) {
+        let ds = getLocalDateString(new Date());
+        for (let i = 0; i < 12; i++) {
+          const h = getHijriBase(ds);
+          const diff = (y - h.y) * 12 + (m - h.m);
+          ds = diff === 0 ? addDays(ds, 1 - h.d) : addDays(ds, Math.round(diff * 29.53) + (15 - h.d));
+          if (diff === 0) break;
+        }
+        hijriBaseCache.set(cacheKey, ds);
+      }
+      return addDays(hijriBaseCache.get(cacheKey), appState.hijriAdjust[`${y}-${m}`] || 0);
+    }
+
+    function getHijri(ds) {
+      const base = getHijriBase(ds);
+      for (const n of [1, 0, -1]) {
+        const c = shiftHijriMonth(base.y, base.m, n);
+        const start = getHijriMonthStart(c.y, c.m);
+        if (ds >= start) return { y: c.y, m: c.m, d: listDates(start, ds).length };
+      }
+      return base;
+    }
+
+    function getHijriMonthDates(y, m) {
+      const next = shiftHijriMonth(y, m, 1);
+      return listDates(getHijriMonthStart(y, m), addDays(getHijriMonthStart(next.y, next.m), -1));
+    }
+
+    function formatHijri(ds) {
+      const h = getHijri(ds);
+      return `${h.d} ${HIJRI_MONTHS[h.m - 1].name} ${h.y} AH`;
+    }
+
+    function getNafilFastDates(y, m) {
+      return getHijriMonthDates(y, m).filter(d => appState.logs[d]?.siyam.nafilFasted);
+    }
+
+    /**
+     * What a date is for fasting: forbidden, best avoided, a key day, and the voluntary fast type that fits it best.
+     */
+    function getFastInfo(ds) {
+      const { y, m, d } = getHijri(ds);
+      const weekday = parseDateString(ds).getDay();
+      const monThu = weekday === 1 || weekday === 4;
+      const info = { ramadan: m === 9, forbidden: '', avoid: '', key: '', monThu, labels: [], type: 'General Voluntary Fast' };
+
+      if (m === 10 && d === 1) info.forbidden = 'Eid al-Fitr';
+      else if (m === 12 && d === 10) info.forbidden = 'Eid al-Adha';
+      else if (m === 12 && d >= 11 && d <= 13) info.forbidden = 'Days of Tashriq';
+      if (info.forbidden || info.ramadan) return info;
+
+      const lastDays = m === 8 && d >= 29;
+      if (lastDays) info.avoid = "The last days of Sha'ban are not fasted, unless this day is already your habit.";
+      else if (m === 8 && d > 15) info.avoid = "Second half of Sha'ban: in the Shafi'i view, only fast if it is already your habit.";
+
+      const sixLeft = m === 10 && getNafilFastDates(y, m).filter(x => x !== ds).length < 6;
+      if (m === 12 && d === 9) { info.key = 'Day of Arafah'; info.type = 'Day of Arafah (9th Dhul Hijjah)'; }
+      else if (m === 1 && (d === 9 || d === 10)) { info.key = d === 10 ? 'Day of Ashura' : 'Day before Ashura'; info.type = 'Day of Ashura (9th/10th Muharram)'; }
+      else if (m === 12 && d < 9) { info.key = 'First 9 days of Dhul Hijjah'; info.type = 'First Nine Days of Dhul Hijjah'; }
+      else if (d >= 13 && d <= 15) { info.key = 'White Day'; info.type = 'Ayyam al-Beed (13th, 14th, 15th Hijri)'; }
+      else if (sixLeft) info.type = 'Six Days of Shawwal';
+      else if (monThu) info.type = DEFAULT_FAST_TYPE;
+      else if (m === 1) info.type = 'Muharram Voluntary Fast';
+      else if (m === 8) info.type = "Sha'ban Voluntary Fast";
+      else if ([7, 11, 12].includes(m)) info.type = 'Sacred Month Voluntary Fast';
+
+      if (info.key) info.labels.push(info.key);
+      if (sixLeft) info.labels.push('Six Days of Shawwal');
+      if (monThu) info.labels.push(weekday === 1 ? 'Monday Sunnah' : 'Thursday Sunnah');
+      if (m === 1) info.labels.push('Best month after Ramadan');
+      else if ([7, 11, 12].includes(m)) info.labels.push('Sacred month');
+      else if (m === 8 && d <= 15) info.labels.push("Sha'ban");
+      return info;
+    }
+
+    let viewedHijri = null; // null = follow the selected date
+    let viewedForDate = '';
+
+    function renderNafilDayHint(dateStr) {
+      const el = document.getElementById('nafilDayHint');
+      const info = getFastInfo(dateStr);
+      const chip = (text, cls) => `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${cls}">${text}</span>`;
+      const teal = 'bg-teal-500/10 text-teal-700 dark:text-teal-300 border-teal-500/25';
+      const rose = 'bg-rose-500/10 text-rose-600 dark:text-rose-300 border-rose-500/30';
+      let note = '';
+      let chips;
+      if (info.forbidden) {
+        chips = chip(info.forbidden, rose);
+        note = 'Fasting is not allowed on this day.';
+      } else if (info.ramadan) {
+        chips = chip('Ramadan', teal);
+        note = 'Log this day in the Ramadan Fard card.';
+      } else {
+        chips = info.labels.map(l => chip(l, teal)).join('') || chip('No special fast for this day', 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20');
+        note = info.avoid;
+      }
+      el.innerHTML = `
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-200">${formatHijri(dateStr)}</p>
+        <div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div>
+        ${note ? `<p class="text-[11px] font-medium mt-1.5 ${info.forbidden ? 'text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}">${note}</p>` : ''}`;
+    }
+
+    function renderHijriSection() {
+      const today = getLocalDateString(new Date());
+      if (viewedForDate !== appState.selectedDate) {
+        viewedForDate = appState.selectedDate;
+        viewedHijri = null;
+      }
+      const selected = getHijri(appState.selectedDate);
+      const view = viewedHijri || selected;
+      const now = getHijri(today);
+      const month = HIJRI_MONTHS[view.m - 1];
+      const dates = getHijriMonthDates(view.y, view.m);
+      const fmt = ds => parseDateString(ds).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+      document.getElementById('hijriYearNav').innerHTML = `
+        <button type="button" data-hijri-view="${view.y - 1}-${view.m}" title="Previous Hijri year" aria-label="Previous Hijri year" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200 text-center min-w-[70px]">${view.y} AH</span>
+        <button type="button" data-hijri-view="${view.y + 1}-${view.m}" title="Next Hijri year" aria-label="Next Hijri year" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>`;
+
+      // Count of fasts per month, with the month's own goal where there is one
+      const countFor = (y, m) => m === 9
+        ? getHijriMonthDates(y, m).filter(d => appState.logs[d]?.siyam.ramadanStatus === 'completed').length
+        : getNafilFastDates(y, m).length;
+      const countText = (m, n) => m === 10 ? `${n} of 6 fasts` : `${n} fast${n === 1 ? '' : 's'}`;
+
+      document.getElementById('hijriMonthTiles').innerHTML = HIJRI_MONTHS.map((x, i) => {
+        const m = i + 1;
+        const n = countFor(view.y, m);
+        const isView = m === view.m;
+        const isNow = m === now.m && view.y === now.y;
+        return `
+          <button type="button" data-hijri-view="${view.y}-${m}" aria-pressed="${isView}"
+            class="p-3 rounded-xl border text-left transition ${isView
+              ? 'bg-teal-500/10 border-teal-500/70 ring-1 ring-teal-500/40'
+              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70 hover:border-teal-500/60'}">
+            <span class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-slate-900 dark:text-white truncate">${x.name}</span>
+              ${isNow ? '<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 shrink-0">Now</span>' : ''}
+            </span>
+            <span class="block text-[10px] font-semibold mt-0.5 ${x.top ? 'text-teal-700 dark:text-teal-300' : 'text-slate-400'}">${x.tag || 'Regular Sunnah fasts'}</span>
+            <span class="block text-sm font-bold mt-1.5 ${n ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}">${countText(m, n)}</span>
+          </button>`;
+      }).join('');
+
+      const lead = parseDateString(dates[0]).getDay();
+      const cells = dates.map((d, i) => {
+        const log = appState.logs[d]?.siyam;
+        const info = getFastInfo(d);
+        let cls = 'bg-slate-50 dark:bg-slate-800/50 border-transparent text-slate-600 dark:text-slate-300';
+        let state = '';
+        if (log?.nafilFasted || log?.ramadanStatus === 'completed') {
+          cls = info.ramadan ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-amber-500 border-amber-500 text-slate-950';
+          state = 'fasted';
+        } else if (log?.ramadanStatus === 'missed') {
+          cls = 'bg-rose-500/20 border-rose-500/50 text-rose-700 dark:text-rose-300';
+          state = 'missed';
+        } else if (info.forbidden) {
+          cls = 'bg-transparent border-dashed border-rose-500/40 text-rose-500/80 line-through';
+          state = `${info.forbidden}, no fasting`;
+        } else if (info.key) {
+          cls = 'bg-teal-500/15 border-teal-500/60 text-teal-800 dark:text-teal-200';
+          state = info.labels.join(', ');
+        } else if (info.monThu && !info.ramadan) {
+          cls = 'bg-slate-50 dark:bg-slate-800/50 border-teal-500/35 text-slate-700 dark:text-slate-200';
+          state = info.labels[0];
+        }
+        const ring = d === appState.selectedDate ? 'ring-2 ring-slate-900 dark:ring-white' : '';
+        const name = `${i + 1} ${month.name}, ${fmt(d)}${state ? `: ${state}` : ''}`;
+        return `
+          <button type="button" data-goto-siyam="${d}" title="${name}" aria-label="${name}" class="h-11 rounded-lg border flex flex-col items-center justify-center leading-none transition hover:border-teal-500 ${cls} ${ring}">
+            <span class="text-xs font-bold">${i + 1}</span>
+            <span class="text-[9px] opacity-75 mt-1">${d === today ? 'Today' : shortDate(d)}</span>
+          </button>`;
+      }).join('');
+
+      const n = countFor(view.y, view.m);
+      const legend = (cls, text) => `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm border ${cls}"></span>${text}</span>`;
+      document.getElementById('hijriMonthPanel').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h4 class="text-lg font-bold text-slate-900 dark:text-white">${month.name} ${view.y}</h4>
+            ${month.tag ? `<span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/25 mt-1">${month.tag}</span>` : ''}
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs font-bold shrink-0">${countText(view.m, n)}</div>
+        </div>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${month.note}${month.source ? ` <span class="text-slate-400">(${month.source})</span>` : ''}</p>
+        <div class="grid grid-cols-7 gap-1.5">
+          ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => `<span class="text-[10px] font-semibold text-center text-slate-400">${w}</span>`).join('')}
+          ${'<span></span>'.repeat(lead)}${cells}
+        </div>
+        <div class="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+          ${view.m === 9
+            ? legend('bg-emerald-600 border-emerald-600', 'Fasted') + legend('bg-rose-500/20 border-rose-500/50', 'Missed')
+            : legend('bg-amber-500 border-amber-500', 'Fasted') + legend('bg-teal-500/15 border-teal-500/60', 'Best days') + legend('border-teal-500/35', 'Mon / Thu')}
+          ${view.m === 10 || view.m === 12 ? legend('border-dashed border-rose-500/50', 'No fasting') : ''}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>Month began <strong class="text-slate-700 dark:text-slate-200">${fmt(dates[0])}</strong>. Different at your masjid?</span>
+          <button type="button" data-hijri-adjust="-1" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">Day earlier</button>
+          <button type="button" data-hijri-adjust="1" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">Day later</button>
+        </div>`;
     }
 
     // =========================================================================
@@ -3366,8 +3653,11 @@
         })
       });
 
-      const types = [...document.getElementById('nafilFastTypeSelect').options].map(o => o.value);
-      const byType = types.map(type => win.dates.filter(d => appState.logs[d]?.siyam.nafilFasted && appState.logs[d].siyam.nafilType === type).length);
+      const logged = [...document.getElementById('nafilFastTypeSelect').options]
+        .map(o => ({ type: o.value, n: win.dates.filter(d => appState.logs[d]?.siyam.nafilFasted && appState.logs[d].siyam.nafilType === o.value).length }))
+        .filter(x => x.n);
+      const types = logged.map(x => x.type);
+      const byType = logged.map(x => x.n);
       setChartEmpty('siyamTypeChart', byType.some(Boolean) ? '' : 'No voluntary fasts logged in this period yet.');
       const options = baseOptions(t, {
         x: { beginAtZero: true, suggestedMax: 4, grid: { color: t.grid }, border: { display: false }, ticks: { color: t.tick, precision: 0 } },
@@ -3379,7 +3669,7 @@
       drawChart('siyamTypeChart', {
         type: 'bar',
         data: {
-          labels: types.map(x => x.replace(/ \(.*\)/, '').replace(' Sunnah', '')),
+          labels: types.map(x => x.replace(/ \(.*\)/, '').replace(' Sunnah', '').replace(' Voluntary Fast', '')),
           datasets: [{ data: byType, backgroundColor: CHART_COLORS.amber, borderRadius: 4, maxBarThickness: 16 }]
         },
         options
@@ -3893,7 +4183,7 @@
 
       // Graph range, prayer picker, jump-to-day and quick log buttons
       document.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-trend-range],[data-trend-shift],[data-timing-prayer],[data-goto],[data-log-now]');
+        const btn = e.target.closest('[data-trend-range],[data-trend-shift],[data-timing-prayer],[data-goto],[data-goto-siyam],[data-hijri-view],[data-hijri-adjust],[data-log-now]');
         if (!btn) return;
         const d = btn.dataset;
         if (d.trendRange) {
@@ -3911,6 +4201,28 @@
           appState.selectedDate = d.goto;
           renderAll();
           document.getElementById('fardPrayersContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (d.gotoSiyam) {
+          const keep = viewedHijri || getHijri(d.gotoSiyam);
+          appState.selectedDate = d.gotoSiyam;
+          viewedForDate = d.gotoSiyam;
+          viewedHijri = keep;
+          renderAll();
+          document.getElementById('nafilDayHint').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (d.hijriView) {
+          const [y, m] = d.hijriView.split('-').map(Number);
+          viewedHijri = { y, m };
+          renderHijriSection();
+          window.lucide?.createIcons();
+        } else if (d.hijriAdjust) {
+          const { y, m } = viewedHijri || getHijri(appState.selectedDate);
+          const value = (appState.hijriAdjust[`${y}-${m}`] || 0) + Number(d.hijriAdjust);
+          if (Math.abs(value) > 2) return;
+          viewedHijri = { y, m };
+          viewedForDate = appState.selectedDate;
+          if (value) appState.hijriAdjust[`${y}-${m}`] = value;
+          else delete appState.hijriAdjust[`${y}-${m}`];
+          saveSettings();
+          renderAll();
         } else if (d.logNow) {
           const p = getDayLog(d.logDate).prayers[d.logNow];
           Object.assign(p, { prayed: true, time: getCurrentHHMM(), qadha: false, missed: false });
@@ -3980,11 +4292,14 @@
 
       document.getElementById('nafilFastCheckbox').addEventListener('change', (e) => {
         const dayLog = getDayLog(appState.selectedDate);
+        if (e.target.checked) dayLog.siyam.nafilType = document.getElementById('nafilFastTypeSelect').value;
         dayLog.siyam.nafilFasted = e.target.checked;
         saveDay(appState.selectedDate);
         renderAll();
         if (e.target.checked) {
-          showToast('Voluntary Nafil fast logged (+50 Nafil pts)', 'success');
+          const { forbidden } = getFastInfo(appState.selectedDate);
+          if (forbidden) showToast(`${forbidden}: fasting is not allowed on this day. Check the date.`, 'warning');
+          else showToast(`Fast logged for ${formatHijri(appState.selectedDate)} (+50 Nafil pts)`, 'success');
         }
       });
 
