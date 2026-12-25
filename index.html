@@ -49,9 +49,6 @@
     html.dark body {
       background-color: #060a12;
     }
-    .glass-card {
-      backdrop-filter: blur(14px);
-    }
     input[type="time"]::-webkit-calendar-picker-indicator {
       filter: invert(0.6);
       cursor: pointer;
@@ -207,7 +204,7 @@
   </div>
 
   <!-- Top Sticky Header -->
-  <header class="sticky top-0 z-30 bg-white/85 dark:bg-[#060a12]/90 glass-card border-b border-slate-200 dark:border-slate-800/90">
+  <header class="sticky top-0 z-30 bg-white dark:bg-[#060a12] border-b border-slate-200 dark:border-slate-800/90">
     <div class="max-w-6xl mx-auto px-4 py-3.5">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
 
@@ -328,6 +325,8 @@
         </button>
       </div>
     </div>
+    <!-- Shown only while voluntary prayer is prohibited, or about to be -->
+    <div id="noPrayBar" class="hidden" role="status"></div>
   </header>
 
   <!-- Main Content -->
@@ -339,7 +338,7 @@
     <section id="salatSection" class="space-y-6">
 
       <!-- Online ISNA & Shafi'i Schedule Banner (Weekly Sync, NO Offline Math Fallback) -->
-      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex flex-wrap items-center gap-2">
             <span id="scheduleLiveDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -379,6 +378,8 @@
         <div id="scheduleGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <!-- Rendered dynamically from online Aladhan ISNA/Shafi'i data -->
         </div>
+
+        <div id="noPrayTimes" class="hidden mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-800 space-y-1.5"></div>
       </div>
 
       <!-- Prayers from the last 7 days with nothing logged -->
@@ -469,7 +470,7 @@
       </div>
 
       <!-- 12 Sunnah Mu'akkadah -->
-      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -477,7 +478,7 @@
               <span>12 Sunnah Mu'akkadah</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              A house in Paradise is promised for praying these twelve rak'ahs in a day and night (Tirmidhi 415).
+              A house in Paradise is promised for praying these twelve rak'ahs in a day and night (Tirmidhi 415). Each pair also adds 5 Nafil points.
             </p>
           </div>
           <div class="px-3.5 py-1.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-teal-700 dark:text-teal-300 text-xs font-bold self-start sm:self-auto shrink-0">
@@ -491,7 +492,7 @@
       </div>
 
       <!-- Nafil & Voluntary Prayers (Separate 5 pts per 2 rak'ah) -->
-      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -506,6 +507,8 @@
             Nafil Total Today: <span id="nafilScoreDisplay">0</span> pts
           </div>
         </div>
+
+        <p id="nafilBreakdown" class="text-xs font-semibold text-teal-700 dark:text-teal-300"></p>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="nafilCheckboxesGrid">
           <!-- Rendered via JS -->
@@ -553,7 +556,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-7 space-y-6 min-w-0">
           <!-- Fard Salat Progress Chart -->
-          <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Fard Salat Consistency</h3>
@@ -568,7 +571,7 @@
           </div>
 
           <!-- Prayer time vs. window -->
-          <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
               <div>
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">When You Prayed vs. the Window</h3>
@@ -636,7 +639,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         <!-- Prayer by prayer -->
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2 xl:col-span-1 min-w-0">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2 xl:col-span-1 min-w-0">
           <h3 class="text-sm font-bold text-slate-900 dark:text-white">Prayer by Prayer</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">How each prayer went, in days</p>
           <div class="h-60 w-full relative">
@@ -653,7 +656,7 @@
         </div>
 
         <!-- Sunnah chart -->
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
           <h3 class="text-sm font-bold text-slate-900 dark:text-white">Sunnah Mu'akkadah</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400 mb-3"><span data-bucket-note="rakah">Rak'ahs per day</span> (out of 12)</p>
           <div class="h-60 w-full relative">
@@ -663,9 +666,9 @@
         </div>
 
         <!-- Separate Nafil Progress Chart -->
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm min-w-0">
           <h3 class="text-sm font-bold text-slate-900 dark:text-white">Nafil &amp; Voluntary Points</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3"><span data-bucket-note="sum">Points per day</span> (5 pts per 2 rak'ah)</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3"><span data-bucket-note="sum">Points per day</span> (5 pts per 2 rak'ah, Sunnah included)</p>
           <div class="h-60 w-full relative">
             <canvas id="nafilChart" role="img" aria-label="Nafil points over time"></canvas>
           </div>
@@ -673,7 +676,7 @@
       </div>
 
       <!-- Year heatmap -->
-      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
           <div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Your Year at a Glance</h3>
@@ -697,7 +700,7 @@
 
       <!-- Siyam KPI Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-emerald-500 mb-1">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ramadan Fard Points</span>
             <i data-lucide="moon" class="w-4 h-4"></i>
@@ -706,7 +709,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="ramadanCompletedCount">0</span> Fard fasts completed (+100 pts each)</p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-amber-500 mb-1">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nafil Siyam Points</span>
             <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -715,7 +718,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1"><span id="nafilFastCount">0</span> Voluntary fasts (+50 pts each, separate)</p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-rose-500 mb-1">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Missed Ramadan Days</span>
             <i data-lucide="alert-circle" class="w-4 h-4"></i>
@@ -724,7 +727,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 pts awarded (even if Fidyah/Udhya paid)</p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between text-teal-500 mb-1">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Fidyah / Udhya Owed</span>
             <i data-lucide="hand-heart" class="w-4 h-4"></i>
@@ -737,7 +740,7 @@
       <!-- Daily Siyam Logging Cards -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Ramadan Fard Fast Card -->
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               Obligatory (Fard)
@@ -778,7 +781,7 @@
         </div>
 
         <!-- Nafil (Voluntary) Siyam Card -->
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
               Voluntary (Nafil)
@@ -825,7 +828,7 @@
       </div>
 
       <!-- Siyam by Islamic month -->
-      <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+      <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -844,7 +847,7 @@
 
       <!-- Fidyah Calculator & Siyam Chart -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <i data-lucide="calculator" class="w-5 h-5 text-teal-500"></i>
             <span>Fidyah / Udhya Compensation Ledger</span>
@@ -872,7 +875,7 @@
           </div>
         </div>
 
-        <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4 min-w-0">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900/90 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col gap-4 min-w-0">
           <div data-range-control></div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -915,7 +918,7 @@
      * - 3-Part Islamic Night Isha scoring (2nd Third = Most Afzal 9/10 individual)
      * - Minimum on-time Fard score = 2/10 (Qadha = 1/10, Missed = 0/10)
      * - Real-time Green -> Amber -> Red card & top-schedule-tile coloring based on active window score
-     * - 12 Sunnah Mu'akkadah tracked as six 2-rak'ah pairs, separate from Fard and Nafil
+     * - 12 Sunnah Mu'akkadah tracked as six 2-rak'ah pairs; each pair also counts in the Nafil total
      * - Nafil: 5 points per 2 rak'ah (not per single rak'ah)
      * - Each day keeps the ZIP it was logged in, so travelling never re-scores past days
      * - Real-time sync with Firebase Realtime Database under `noorpulse_rooms/<roomId>`
@@ -1140,6 +1143,17 @@
         secondThirdStartLabel: format12Hour(minutesToHHMM(secondThirdStart)),
         secondThirdEndLabel: format12Hour(minutesToHHMM(thirdThirdStart))
       };
+    }
+
+    /** Draws icons added since the last call. Finished icons are skipped, and calls are combined once per frame. */
+    let iconFrame = 0;
+    function refreshIcons() {
+      if (iconFrame || !window.lucide) return;
+      iconFrame = requestAnimationFrame(() => {
+        iconFrame = 0;
+        document.querySelectorAll('svg[data-lucide]').forEach(el => el.removeAttribute('data-lucide'));
+        window.lucide.createIcons();
+      });
     }
 
     function showToast(message, type = 'info') {
@@ -2027,7 +2041,9 @@
       NAFIL_TYPES.forEach(nt => {
         if (dayLog.nafil[nt.id]) count++;
       });
-      if (dayLog.nafil.rawatib) count++;
+      const sunnahPairs = getSunnahRakahs(dayLog) / 2;
+      count += sunnahPairs; // the 12 Sunnah Mu'akkadah are voluntary prayers too
+      if (dayLog.nafil.rawatib && !sunnahPairs) count++;
       count += Math.max(0, Number(dayLog.nafil.extraCount) || 0);
       return count * 5; // 5 points per 2-rak'ah Nafil set
     }
@@ -2192,15 +2208,13 @@
 
       renderScheduleAndCards(dayLog, cachedToday, cachedTomorrow, isFriday, isTravel, !cachedToday ? 'loading' : 'ready');
 
-      renderSiyamSection(dayLog);
-      updateTrends();
+      statsCache = new Map();
+      if (!document.getElementById('siyamSection').classList.contains('hidden')) renderSiyamSection(dayLog);
       renderCatchUp();
       renderNowStrip();
-      updateAiCoach(false);
+      queueTrends();
 
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
+      refreshIcons();
 
       if (!cachedToday || !cachedTomorrow || forceScheduleRefresh || isMonthStale(selYear, selMonth, cachedToday)) {
         const stillShown = () => appState.selectedDate === dateStr && getDayZip(dateStr) === zip;
@@ -2214,10 +2228,10 @@
             const refreshedDateInfo = formatDisplayDate(dateStr, today);
             document.getElementById('hijriDateDisplay').textContent = refreshedDateInfo.hijri;
             renderScheduleAndCards(peekDayLog(dateStr), today, tomorrow, isFriday, isTravel, 'ready');
-            updateTrends();
+            statsCache = new Map();
             renderCatchUp();
             renderNowStrip();
-            updateAiCoach(false);
+            queueTrends();
             keepDuePrayerInView();
           }
         } catch (err) {
@@ -2312,9 +2326,7 @@
       document.getElementById('dailyNafilTotalBadge').textContent = `${nafilTotal} pts`;
       document.getElementById('nafilScoreDisplay').textContent = nafilTotal;
 
-      if (window.lucide) {
-        window.lucide.createIcons();
-      }
+      refreshIcons();
     }
 
     function renderFardPrayers(dayLog, todaySchedule, tomorrowSchedule, isFriday, isTravel) {
@@ -2349,7 +2361,7 @@
         const cardBorderTone = visual.isActivePulse ? `${palette.card} ${palette.activeRing}` : palette.card;
 
         return `
-          <div data-card="${fp.id}" class="glass-card rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${cardBorderTone} shadow-sm flex flex-col justify-between space-y-4">
+          <div data-card="${fp.id}" class="rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${cardBorderTone} shadow-sm flex flex-col justify-between space-y-4">
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
@@ -2496,7 +2508,7 @@
         const scoreInfo = calculateSinglePrayerScore(fp.id, dayLog, todaySchedule, tomorrowSchedule);
 
         // Update card wrapper classes cleanly
-        card.className = `glass-card rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${visual.isActivePulse ? `${palette.card} ${palette.activeRing}` : palette.card} shadow-sm flex flex-col justify-between space-y-4`;
+        card.className = `rounded-2xl p-4 sm:p-5 border transition-all duration-300 ${visual.isActivePulse ? `${palette.card} ${palette.activeRing}` : palette.card} shadow-sm flex flex-col justify-between space-y-4`;
 
         const scoreBox = card.querySelector(`[data-score-box="${fp.id}"]`);
         const scoreVal = card.querySelector(`[data-score-val="${fp.id}"]`);
@@ -2572,6 +2584,12 @@
       }).join('');
 
       document.getElementById('extraNafilCount').value = dayLog.nafil.extraCount || 0;
+
+      const total = calculateDayNafilTotal(dayLog) / 5 * 2;
+      const sunnah = getSunnahRakahs(dayLog);
+      document.getElementById('nafilBreakdown').textContent = total
+        ? `${total} voluntary rak'ahs today: ${sunnah} Sunnah Mu'akkadah + ${total - sunnah} other Nafil`
+        : "The 12 Sunnah you tick above are added here for you.";
     }
 
     function renderSiyamSection(dayLog) {
@@ -3297,6 +3315,18 @@
     const fardTone = v => v >= 35 ? CHART_COLORS.green : v >= 20 ? CHART_COLORS.amber : CHART_COLORS.rose;
     const round1 = v => Math.round(v * 10) / 10;
 
+    /** Lets the prayer cards appear first, then draws the graphs and coach. */
+    let trendsQueued = false;
+    function queueTrends() {
+      if (trendsQueued) return;
+      trendsQueued = true;
+      requestAnimationFrame(() => setTimeout(() => {
+        trendsQueued = false;
+        updateTrends();
+        updateAiCoach(false);
+      }, 0));
+    }
+
     function updateTrends() {
       statsCache = new Map();
       const win = getTrendWindow();
@@ -3309,7 +3339,7 @@
         renderTimingTabs();
         drawSalatCharts(win);
       }
-      if (window.lucide) window.lucide.createIcons();
+      refreshIcons();
       backfillSchedules();
     }
 
@@ -3327,7 +3357,7 @@
         return `<span class="${d > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} font-semibold">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}${unit}</span> vs. the period before`;
       };
       const tile = (icon, color, label, value, note) => `
-        <div class="bg-white dark:bg-slate-900/90 glass-card rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${label}</span>
             <i data-lucide="${icon}" class="w-4 h-4 shrink-0 ${color}"></i>
@@ -3709,6 +3739,92 @@
       return { active, next, now };
     }
 
+    // Approximate lengths in minutes: sun rising to a spear's height, sun at its peak, sun yellow before setting
+    const NO_PRAY_MINUTES = { sunrise: 15, midday: 5, sunset: 20 };
+
+    /** The times voluntary prayer is prohibited (Muslim 831). In the Shafi'i school midday does not apply on Fridays. */
+    function getNoPrayTimes(sched, ds) {
+      const sunrise = timeToMinutes(sched.sunrise);
+      const dhuhr = timeToMinutes(sched.dhuhr);
+      const maghrib = timeToMinutes(sched.maghrib);
+      const times = [{ id: 'sunrise', name: 'After sunrise', start: sunrise, end: sunrise + NO_PRAY_MINUTES.sunrise }];
+      if (!isFridayDate(ds)) times.push({ id: 'midday', name: 'Midday', start: dhuhr - NO_PRAY_MINUTES.midday, end: dhuhr });
+      times.push({ id: 'sunset', name: 'Before sunset', start: maghrib - NO_PRAY_MINUTES.sunset, end: maghrib });
+      return times;
+    }
+
+    function getNoPrayNow() {
+      const today = getLocalDateString(new Date());
+      const sched = getCachedDaySchedule(today, getDayZip(today));
+      if (!sched) return null;
+      const now = getNowMinutes();
+      const clock = m => format12Hour(minutesToHHMM(m));
+      const { fajr, asr } = peekDayLog(today).prayers;
+      const times = getNoPrayTimes(sched, today);
+      const sunriseEnd = times[0].end;
+      const maghrib = timeToMinutes(sched.maghrib);
+      const asrOpen = !asr.prayed && !asr.qadha && !asr.missed;
+      const fajrOpen = !fajr.prayed && !fajr.qadha && !fajr.missed;
+
+      const active = times.find(t => now >= t.start && now < t.end);
+      if (active) {
+        const detail = {
+          sunrise: fajrOpen ? 'The sun is rising. If you missed Fajr, you can still make it up now.' : 'The sun is rising.',
+          midday: 'The sun is at its peak. Dhuhr comes in right after.',
+          sunset: asrOpen ? "Haven't prayed Asr yet? Pray it now, it is still due." : 'The sun is setting. Maghrib comes in right after.'
+        }[active.id];
+        return { strict: true, title: `No voluntary prayer until ${clock(active.end)}`, detail };
+      }
+      if (fajr.prayed && now >= timeToMinutes(fajr.time || sched.fajr) && now < sunriseEnd) {
+        return { strict: false, title: `Fajr is prayed: no voluntary prayer until ${clock(sunriseEnd)}`, detail: 'Making up a missed prayer or its Sunnah is fine.' };
+      }
+      if (asr.prayed && now >= timeToMinutes(asr.time || sched.asr) && now < maghrib) {
+        return { strict: false, title: `Asr is prayed: no voluntary prayer until ${clock(maghrib)}`, detail: 'Making up a missed prayer or its Sunnah is fine.' };
+      }
+      const soon = times.find(t => t.start > now && t.start - now <= 15);
+      if (soon) {
+        return { strict: false, title: `Voluntary prayer stops in ${soon.start - now} min`, detail: `Prohibited from ${clock(soon.start)} to ${clock(soon.end)}.${soon.id === 'sunset' && asrOpen ? ' Asr is still due: pray it now.' : ''}${soon.id === 'sunrise' && fajrOpen ? ' Fajr is still due: pray it now.' : ''}` };
+      }
+      return null;
+    }
+
+    function renderNoPray() {
+      const bar = document.getElementById('noPrayBar');
+      const info = getNoPrayNow();
+      if (!info) {
+        bar.className = 'hidden';
+        bar.innerHTML = '';
+      } else {
+        bar.className = `border-t ${info.strict
+          ? 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-200'
+          : 'bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-200'}`;
+        bar.innerHTML = `
+          <div class="max-w-6xl mx-auto px-4 py-2 flex items-start gap-2 text-xs">
+            <i data-lucide="ban" class="w-4 h-4 shrink-0"></i>
+            <p><strong>${info.title}.</strong> ${info.detail}</p>
+          </div>`;
+      }
+
+      const list = document.getElementById('noPrayTimes');
+      const ds = appState.selectedDate;
+      const sched = getCachedDaySchedule(ds, getDayZip(ds));
+      list.classList.toggle('hidden', !sched);
+      if (sched) {
+        const isToday = ds === getLocalDateString(new Date());
+        const now = getNowMinutes();
+        list.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="font-semibold text-slate-600 dark:text-slate-300">No voluntary prayer:</span>
+            ${getNoPrayTimes(sched, ds).map(t => `
+              <span class="px-2.5 py-1 rounded-lg border font-semibold ${isToday && now >= t.start && now < t.end
+                ? 'bg-rose-500/20 border-rose-500/60 text-rose-700 dark:text-rose-200'
+                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70 text-slate-600 dark:text-slate-300'}">${t.name} ${format12Hour(minutesToHHMM(t.start))} – ${format12Hour(minutesToHHMM(t.end))}</span>`).join('')}
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Also after you pray Fajr until sunrise, and after you pray Asr until Maghrib. Fard prayers and make-ups are always allowed. Times are approximate.</p>`;
+      }
+      refreshIcons();
+    }
+
     function getPrayerAdvice(a) {
       const scoreAt = m => computeTimeBasedScore(a.id, minutesToHHMM(m), a.sched, a.next).score;
       const clock = m => format12Hour(minutesToHHMM(m));
@@ -3732,6 +3848,7 @@
     }
 
     function renderNowStrip() {
+      renderNoPray();
       const el = document.getElementById('nowStrip');
       const info = getNowInfo();
       if (!info) {
@@ -4083,6 +4200,7 @@
         tabSalatBtn.className = inactiveTabCls;
         siyamSection.classList.remove('hidden');
         salatSection.classList.add('hidden');
+        renderSiyamSection(peekDayLog(appState.selectedDate));
         updateTrends();
       });
 
@@ -4212,7 +4330,7 @@
           const [y, m] = d.hijriView.split('-').map(Number);
           viewedHijri = { y, m };
           renderHijriSection();
-          window.lucide?.createIcons();
+          refreshIcons();
         } else if (d.hijriAdjust) {
           const { y, m } = viewedHijri || getHijri(appState.selectedDate);
           const value = (appState.hijriAdjust[`${y}-${m}`] || 0) + Number(d.hijriAdjust);
